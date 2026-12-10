@@ -19,7 +19,6 @@ services:
       - BACKEND=http://backend_servers
       - PORT=8080
       - SERVER_NAME=_
-      # Tambahan dari Regynda (ModSec Log)
       - MODSEC_AUDIT_LOG=/var/log/modsec/modsec_audit.log
       - MODSEC_AUDIT_LOG_FORMAT=JSON
     volumes:
@@ -50,6 +49,8 @@ services:
       - dmz-net
       - int-net
     environment:
+      - DATABASE_URL=mysql+pymysql://${MYSQL_USER}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE}
+      - SECRET_KEY=${SECRET_KEY}
       - DB_HOST=db
       - DB_USER=${MYSQL_USER}
       - DB_PASSWORD=${MYSQL_PASSWORD}
@@ -87,6 +88,8 @@ services:
       - dmz-net
       - int-net
     environment:
+      - DATABASE_URL=mysql+pymysql://${MYSQL_USER}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE}
+      - SECRET_KEY=${SECRET_KEY}
       - DB_HOST=db
       - DB_USER=${MYSQL_USER}
       - DB_PASSWORD=${MYSQL_PASSWORD}
