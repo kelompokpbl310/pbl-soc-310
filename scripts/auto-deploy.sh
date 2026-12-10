@@ -1,37 +1,36 @@
 #!/bin/bash
+set -e
+
+REPO_DIR="/home/zaid/pbl-soc-310"
+TMP_ARYS="/tmp/pbl310"
 
 # 1. Cek update Repo Utama (Infrastruktur)
-cd /home/zaid/pbl-soc-310 || exit
+cd "$REPO_DIR"
 OLD_COMMIT_MAIN=$(git rev-parse HEAD)
 git pull origin main
 NEW_COMMIT_MAIN=$(git rev-parse HEAD)
 
-# 2. Tarik Paksa Update dari Repo Arys (Selalu Clone Ulang)
-cd /tmp
-rm -rf pbl310
-git clone https://github.com/kelompokpbl310/pbl310.git
-cd pbl310
-NEW_COMMIT_ARYS=$(git rev-parse HEAD)
+# 2. Tarik Update terbaru dari Repo Arys
+rm -rf "$TMP_ARYS"
+git clone --depth 1 https://github.com/kelompokpbl310/pbl310.git "$TMP_ARYS"
 
-# 3. Bandingin kode Arys (pakai MD5 hash file __init__.py)
-OLD_HASH=$(md5sum /home/zaid/pbl-soc-310/backend/app/__init__.py 2>/dev/null | awk '{print $1}')
-NEW_HASH=$(md5sum /tmp/pbl310/app/__init__.py | awk '{print $1}')
+# 3. Hitung hash gabungan seluruh file di folder app/
+OLD_HASH=$(find "$REPO_DIR/backend/app" -type f -exec md5sum {} + 2>/dev/null | sort | md5sum | awk '{print $1}')
+NEW_HASH=$(find "$TMP_ARYS/app" -type f -exec md5sum {} + | sort | md5sum | awk '{print $1}')
 
-# 4. Copy kode terbaru ke folder backend
-cp -r /tmp/pbl310/app /home/zaid/pbl-soc-310/backend/
-cp /tmp/pbl310/run.py /home/zaid/pbl-soc-310/backend/ 2>/dev/null
-cp /tmp/pbl310/package.json /home/zaid/pbl-soc-310/backend/ 2>/dev/null
-cp /tmp/pbl310/input.css /home/zaid/pbl-soc-310/backend/ 2>/dev/null
+# 4. Sinkronkan kode terbaru ke folder backend
+rsync -a --delete "$TMP_ARYS/app/" "$REPO_DIR/backend/app/"
+cp -f "$TMP_ARYS/run.py" "$TMP_ARYS/package.json" "$TMP_ARYS/input.css" "$REPO_DIR/backend/" 2>/dev/null || true
 
-# 5. Cek apakah ada update dan Rebuild
-cd /home/zaid/pbl-soc-310 || exit
-
+# 5. Rebuild & Deploy jika ada perubahan
 if [ "$OLD_COMMIT_MAIN" == "$NEW_COMMIT_MAIN" ] && [ "$OLD_HASH" == "$NEW_HASH" ]; then
-    echo "[$(date)] Tidak ada update dari Repo Utama maupun Repo Arys."
+    echo "[$(date)] Tidak ada perubahan pada Repo Utama maupun Repo Arys."
 else
-    echo "[$(date)] Ada update terdeteksi! Memulai rebuild Docker..."
-    cd infra
-    docker compose build --no-cache web web2
+    echo "[$(date)] Perubahan terdeteksi! Memulai rebuild Docker..."
+    cd "$REPO_DIR/infra"
+    docker compose build web web2
     docker compose up -d web web2
+    sleep 5
+    docker compose ps web web2
     echo "[$(date)] Deploy selesai!"
 fi

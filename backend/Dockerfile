@@ -1,4 +1,3 @@
-
 FROM python:3.11-slim
 
 WORKDIR /app
@@ -12,7 +11,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Build CSS Tailwind
-RUN if [ -f input.css ]; then npm install && npx tailwindcss -i ./input.css -o ./app/static/css/main.css; fi
+RUN if [ -f input.css ]; then npm install && npx tailwindcss -i ./input.css -o ./app/static/style/site.css; fi
 
 RUN useradd -m appuser && chown -R appuser /app
 USER appuser
@@ -20,4 +19,3 @@ USER appuser
 EXPOSE 5000
 
 CMD ["python", "run.py"]
-
