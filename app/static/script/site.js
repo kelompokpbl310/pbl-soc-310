@@ -96,6 +96,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  // Reset clicked: same smooth scroll as the filter submit, but to the search bar
+  if (window.location.hash === '#product-search') {
+    const searchTarget = document.getElementById('product-search');
+    if (searchTarget) {
+      // Drop the hash first so the browser doesn't jump instantly; we animate instead.
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      setTimeout(() => searchTarget.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+    }
+  }
+
   // Toggle filter extra controls
   const toggleFilterBtn = document.getElementById('toggle-filter');
   const filterExtra = document.getElementById('filter-extra');

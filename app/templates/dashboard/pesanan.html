@@ -3,22 +3,19 @@
 {% block title %}Pesanan | Dashboard Catering Batam{% endblock %}
 {% block eyebrow %}Pesanan • {{ waiting_verification_count }} menunggu verifikasi • {{ processing_count }} diproses{% endblock %}
 {% block heading %}Pesanan{% endblock %}
-{% block subheader %}
-<div class="flex flex-wrap items-center gap-2">
-  <!-- Search -->
-  <form method="GET" class="flex items-center gap-2 flex-1 min-w-0">
-    <label class="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-maroon/15 bg-white px-4 py-2 text-sm transition-all duration-150 focus-within:ring-2 focus-within:ring-gold/40 focus-within:border-gold">
-      <span aria-hidden="true" class="text-maroon/60"><i class="fa-solid fa-magnifying-glass"></i></span>
-      <input type="search" name="q" value="{{ search }}" placeholder="Cari kode pesanan / nama pelanggan…" class="w-full bg-transparent outline-none placeholder:text-ink/40" />
-    </label>
-    <button type="submit" class="rounded-lg bg-maroon px-4 py-2 text-xs font-bold text-white hover:bg-maroon-dark shadow-sm transition-all duration-150 hidden sm:inline-flex">
-      <i class="fa-solid fa-search mr-1"></i>Cari
-    </button>
-  </form>
+{% block content %}
+<!-- Search & filters, aligned with the summary card margins -->
+<form method="GET" class="mb-4 flex flex-wrap items-center gap-2">
+  <label class="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-maroon/15 bg-white px-4 py-2 text-sm transition-all duration-150 focus-within:ring-2 focus-within:ring-gold/40 focus-within:border-gold">
+    <span aria-hidden="true" class="text-maroon/60"><i class="fa-solid fa-magnifying-glass"></i></span>
+    <input type="search" name="q" value="{{ search }}" placeholder="Cari kode pesanan / nama pelanggan…" class="w-full bg-transparent outline-none placeholder:text-ink/40" />
+  </label>
+  <button type="submit" class="rounded-lg bg-maroon px-4 py-2 text-xs font-bold text-white hover:bg-maroon-dark shadow-sm transition-all duration-150 hidden sm:inline-flex">
+    <i class="fa-solid fa-search mr-1"></i>Cari
+  </button>
 
-  <!-- Filters -->
   <div class="flex flex-wrap items-center gap-2 ml-auto">
-    <!-- Status Filter -->
+    <!-- Status filter -->
     <select name="status" id="status-filter" class="rounded-lg border border-maroon/15 bg-white px-4 py-2 text-xs font-bold text-maroon focus:outline-none focus:ring-2 focus:ring-gold/40 focus:border-gold" onchange="this.form.submit()">
       <option value="">Semua Status</option>
       <option value="pending_payment" {% if status_filter == 'pending_payment' or status_filter == 'menunggu pembayaran' %}selected{% endif %}>Menunggu Pembayaran</option>
@@ -29,11 +26,9 @@
       <option value="cancelled" {% if status_filter == 'cancelled' or status_filter == 'dibatalkan' %}selected{% endif %}>Dibatalkan</option>
     </select>
 
-    <!-- Date From -->
-    <input type="date" name="date_from" value="{{ date_from }}" class="rounded-lg border border-maroon/15 bg-white px-3 py-2 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-gold/40 focus:border-gold" />
-
-    <!-- Date To -->
-    <input type="date" name="date_to" value="{{ date_to }}" class="rounded-lg border border-maroon/15 bg-white px-3 py-2 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-gold/40 focus:border-gold" />
+    <!-- Date range -->
+    <input type="date" name="date_from" value="{{ date_from }}" onchange="this.form.submit()" class="rounded-lg border border-maroon/15 bg-white px-3 py-2 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-gold/40 focus:border-gold" />
+    <input type="date" name="date_to" value="{{ date_to }}" onchange="this.form.submit()" class="rounded-lg border border-maroon/15 bg-white px-3 py-2 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-gold/40 focus:border-gold" />
 
     <!-- Clear filters -->
     {% if status_filter or date_from or date_to or search %}
@@ -42,17 +37,8 @@
     </a>
     {% endif %}
   </div>
-</div>
-
-<!-- Hidden form for filter submission -->
-<form id="filter-form" method="GET" class="hidden">
-  <input type="hidden" name="q" value="{{ search }}">
-  <input type="hidden" name="status" id="filter-status" value="">
-  <input type="hidden" name="date_from" value="{{ date_from }}">
-  <input type="hidden" name="date_to" value="{{ date_to }}">
 </form>
-{% endblock %}
-{% block content %}
+
 <!-- Summary Cards -->
 <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6" aria-label="Ringkasan pesanan">
   <article class="rounded-xl border border-maroon/15 bg-white p-5 transition-shadow hover:shadow-md">
@@ -177,19 +163,4 @@
   </div>
 </section>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  // Status filter form submission
-  const statusSelect = document.getElementById('status-filter');
-  const filterForm = document.getElementById('filter-form');
-  const filterStatusInput = document.getElementById('filter-status');
-
-  if (statusSelect && filterForm && filterStatusInput) {
-    statusSelect.addEventListener('change', function() {
-      filterStatusInput.value = this.value;
-      filterForm.submit();
-    });
-  }
-});
-</script>
 {% endblock %}

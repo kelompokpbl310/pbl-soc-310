@@ -109,7 +109,7 @@
         name="q"
         value="{{ search }}"
         placeholder="Cari nama produk..."
-        class="w-full px-4 py-2.5 pl-10 text-sm text-maroon bg-white/80 border border-maroon/20 rounded-full focus:outline-none focus:ring-2 focus:ring-gold focus:border-transparent transition"
+        class="w-full scroll-mt-24 px-4 py-2.5 pl-10 text-sm text-maroon bg-white/80 border border-maroon/20 rounded-full focus:outline-none focus:ring-2 focus:ring-gold focus:border-transparent transition"
         autocomplete="off"
       />
       <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-maroon/50 text-lg"></i>
@@ -117,17 +117,11 @@
     <button type="button" id="toggle-filter" class="rounded-full bg-maroon px-5 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-maroon-dark">
       <i class="fa-solid fa-filter mr-1"></i> Filter
     </button>
-    <div id="filter-extra" class="hidden flex flex-wrap items-center gap-3 w-full">
+    <div id="filter-extra" class="hidden flex flex-wrap items-center justify-center gap-3 w-full">
       <select name="category" class="rounded-full border border-maroon/20 bg-white/80 px-4 py-2.5 text-sm text-maroon focus:outline-none focus:ring-2 focus:ring-gold focus:border-transparent transition">
         <option value="">Semua Kategori</option>
         {% for cat in categories %}
         <option value="{{ cat.id }}" {% if category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
-        {% endfor %}
-      </select>
-      <select name="menu_type" class="rounded-full border border-maroon/20 bg-white/80 px-4 py-2.5 text-sm text-maroon focus:outline-none focus:ring-2 focus:ring-gold focus:border-transparent transition">
-        <option value="">Semua Tipe</option>
-        {% for mt in menu_types %}
-        <option value="{{ mt.id }}" {% if menu_type_id == mt.id %}selected{% endif %}>{{ mt.name }}</option>
         {% endfor %}
       </select>
       <input type="number" name="min_price" value="{{ min_price or '' }}" placeholder="Harga min" min="0" class="w-24 rounded-full border border-maroon/20 bg-white/80 px-3 py-2.5 text-sm text-maroon focus:outline-none focus:ring-2 focus:ring-gold focus:border-transparent transition" />
@@ -143,11 +137,11 @@
         <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Harga Terendah</option>
         <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Harga Tertinggi</option>
       </select>
-      <button type="submit" class="rounded-full bg-maroon px-5 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-maroon-dark">
-        <i class="fa-solid fa-search mr-1"></i> Cari
+      <button type="submit" class="rounded-full bg-maroon px-3 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-maroon-dark">
+        <i class="fa-solid fa-search mr-1"></i>
       </button>
       {% if search or category_id or menu_type_id or min_price or max_price or availability != 'all' %}
-      <a href="{{ url_for('main.produk') }}" class="rounded-full border border-maroon/20 bg-white/80 px-5 py-2.5 text-sm font-semibold text-maroon transition hover:bg-maroon/10">
+      <a href="{{ url_for('main.produk') }}#product-search" class="rounded-full border border-maroon/20 bg-white/80 px-5 py-2.5 text-sm font-semibold text-maroon transition hover:bg-maroon/10">
         Reset
       </a>
       {% endif %}
