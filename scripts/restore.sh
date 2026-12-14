@@ -22,9 +22,7 @@ fi
 
 # === 1. Restore MySQL ===
 echo "[$(date)] Mulai restore database dari: $BACKUP_FILE"
-docker exec -i "$CONTAINER" mysql -u "$DB_USER" -p"$DB_PASS" "$DB_NAME" < "$BACKUP_FILE"
-
-if [ $? -eq 0 ]; then
+if docker exec -i "$CONTAINER" mysql -u "$DB_USER" -p"$DB_PASS" "$DB_NAME" < "$BACKUP_FILE"; then
     echo "[$(date)] Restore MySQL berhasil!"
 else
     echo "[$(date)] Restore MySQL GAGAL!"
