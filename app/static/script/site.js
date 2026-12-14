@@ -656,6 +656,39 @@ document.addEventListener("DOMContentLoaded", () => {
     reader.readAsDataURL(file);
   });
 
+  // Profile photo form (akun page): custom file button — filename text, live preview,
+  // and a submit guard (the input is hidden, so native `required` cannot be used).
+  const avatarFile = $("#avatar-file");
+  if (avatarFile) {
+    const fileName = $("#avatar-file-name");
+    const photoForm = avatarFile.closest("form");
+    const setName = (text, colorClass) => {
+      if (!fileName) return;
+      fileName.textContent = text;
+      fileName.classList.remove("text-ink/60", "text-red-600", "text-maroon", "font-semibold");
+      fileName.classList.add(colorClass, "font-semibold");
+    };
+    avatarFile.addEventListener("change", () => {
+      const file = avatarFile.files[0];
+      if (!file) return;
+      setName(file.name, "text-maroon");
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const preview = $("#avatar-preview");
+        if (preview) {
+          preview.innerHTML = `<img src="${ev.target.result}" alt="Preview" class="h-full w-full object-cover" />`;
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+    photoForm?.addEventListener("submit", (e) => {
+      if (!avatarFile.files.length) {
+        e.preventDefault();
+        setName("Pilih foto dulu sebelum menyimpan.", "text-red-600");
+      }
+    });
+  }
+
   // Password strength meter
   const pwInput = $("#new_password");
   const pwBar = $("#password-strength-fill");
