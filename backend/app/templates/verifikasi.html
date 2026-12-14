@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Verifikasi Email | Catering Batam{% endblock %}
+{% block description %}Verifikasi email Anda untuk menyelesaikan pendaftaran akun Catering Batam.{% endblock %}
+{% block content %}
+<section class="py-8 bg-cream min-h-screen scroll-mt-24">
+  <div class="mx-auto w-full max-w-4xl px-6 sm:px-12 lg:px-20">
+    <div class="p-8 sm:p-12 lg:p-16">
+      <div class="flex min-h-[28rem] items-center justify-center">
+        <section class="w-full max-w-md rounded-2xl border border-gold/30 bg-maroon mendung p-8 text-center text-white shadow-2xl sm:p-12">
+          <h1 class="text-3xl font-extrabold tracking-tight sm:text-4xl">
+            Verifikasi Email
+          </h1>
+          <p class="mx-auto mt-6 mb-6 max-w-xs text-sm leading-relaxed text-white/80 sm:text-base">
+            Masukkan kode 6 digit yang dikirim ke <strong>{{ masked_email }}</strong>
+          </p>
+          <form method="POST" class="space-y-4" id="otp-form">
+            {{ verify_form.hidden_tag() }}
+            <!-- Hidden input carrying the combined 6-digit code for backend -->
+            <input type="hidden" name="code" id="verify-code" value="" />
+            <div class="flex justify-center gap-2 sm:gap-3" id="otp-boxes">
+              {% for i in range(6) %}
+              <input
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                maxlength="1"
+                {% if loop.first %}autocomplete="one-time-code"{% endif %}
+                class="w-11 h-12 sm:w-12 sm:h-14 rounded-xl bg-paper text-center text-xl sm:text-2xl font-bold text-maroon border-2 border-cream/60 focus:outline-none focus:border-gold focus:ring-2 focus:ring-cream transition otp-digit"
+                data-index="{{ i }}"
+              />
+              {% endfor %}
+            </div>
+            {% for error in verify_form.code.errors %}
+            <p class="text-sm text-red-600">{{ error }}</p>
+            {% endfor %}
+            <button
+              type="submit"
+              class="inline-flex items-center justify-center gap-2 rounded-full bg-cream px-7 py-3 text-sm font-semibold text-maroon shadow-sm transition hover:bg-white my-2 min-w-[10rem] w-full"
+            >
+              Verifikasi
+            </button>
+          </form>
+          <div class="mt-6">
+            <form method="POST" action="{{ url_for('auth.resend_otp') }}" id="resend-form">
+              {{ resend_form.hidden_tag() }}
+              <button
+                type="submit"
+                id="resend-btn"
+                class="text-sm text-white/80 underline underline-offset-4 hover:text-cream disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled
+              >
+                Kirim ulang kode
+              </button>
+            </form>
+            <p id="resend-countdown" class="mt-2 text-xs text-white/60">
+              Tunggu <span id="countdown-seconds">60</span> detik untuk kirim ulang
+            </p>
+          </div>
+          <div class="mt-8 border-t border-white/15 py-5 text-sm text-white/80">
+            <a
+              href="{{ url_for('auth.login') }}"
+              class="font-semibold text-white underline underline-offset-4 hover:text-cream"
+            >
+              Kembali ke login
+            </a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+{% endblock %}
