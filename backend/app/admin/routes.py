@@ -4,7 +4,7 @@ from functools import wraps
 from flask import render_template, redirect, url_for, flash, request, current_app
 from flask_login import login_required, current_user
 from app import db
-from app.models import Category, Product, PromoBanner, Order, OrderItem, User, MenuType
+from app.models import Category, Product, PromoBanner, Order, OrderItem, User
 from app.admin import bp
 from app.security_logging import log_auth_event
 from werkzeug.utils import secure_filename
@@ -639,92 +639,12 @@ def kategori_delete(id):
     return redirect(url_for('admin.kategori'))
 
 
-# --- MenuType CRUD ---
-@bp.route('/menu-type/create', methods=['GET', 'POST'])
-@login_required
-@admin_required
-def menu_type_create():
-    if request.method == 'POST':
-        name = request.form.get('name', '').strip()
-        description = request.form.get('description', '').strip()
-        display_order = request.form.get('display_order', type=int) or 0
-        if not name:
-            flash('Nama tipe menu wajib diisi.', 'error')
-        else:
-            slug = name.lower().replace(' ', '-')
-            existing = MenuType.query.filter_by(slug=slug).first()
-            if existing:
-                flash('Tipe menu dengan nama serupa sudah ada.', 'error')
-            else:
-                mt = MenuType(name=name, slug=slug, description=description, display_order=display_order, is_active=True)
-                db.session.add(mt)
-                db.session.commit()
-                flash('Tipe menu berhasil ditambahkan.', 'success')
-                return redirect(url_for('admin.kategori'))
-    return render_template('dashboard/menu_type_form.html', menu_type=None)
-
-
-@bp.route('/menu-type/<int:id>/edit', methods=['GET', 'POST'])
-@login_required
-@admin_required
-def menu_type_edit(id):
-    mt = MenuType.query.get_or_404(id)
-    if request.method == 'POST':
-        name = request.form.get('name', '').strip()
-        description = request.form.get('description', '').strip()
-        display_order = request.form.get('display_order', type=int) or 0
-        is_active = bool(request.form.get('is_active'))
-        if not name:
-            flash('Nama tipe menu wajib diisi.', 'error')
-        else:
-            slug = name.lower().replace(' ', '-')
-            existing = MenuType.query.filter(MenuType.slug == slug, MenuType.id != id).first()
-            if existing:
-                flash('Tipe menu dengan nama serupa sudah ada.', 'error')
-            else:
-                mt.name = name
-                mt.slug = slug
-                mt.description = description
-                mt.display_order = display_order
-                mt.is_active = is_active
-                db.session.commit()
-                flash('Tipe menu berhasil diperbarui.', 'success')
-                return redirect(url_for('admin.kategori'))
-    return render_template('dashboard/menu_type_form.html', menu_type=mt)
-
-
-@bp.route('/menu-type/<int:id>/delete', methods=['POST'])
-@login_required
-@admin_required
-def menu_type_delete(id):
-    mt = MenuType.query.get_or_404(id)
-    if mt.products:
-        flash('Tipe menu tidak bisa dihapus karena masih memiliki produk.', 'error')
-    else:
-        db.session.delete(mt)
-        db.session.commit()
-        flash('Tipe menu berhasil dihapus.', 'success')
-    return redirect(url_for('admin.kategori'))
-
-
-@bp.route('/menu-type/<int:id>/toggle', methods=['POST'])
-@login_required
-@admin_required
-def menu_type_toggle(id):
-    mt = MenuType.query.get_or_404(id)
-    mt.is_active = not mt.is_active
-    db.session.commit()
-    flash(f'Tipe menu {"diaktifkan" if mt.is_active else "dinonaktifkan"}.', 'success')
-    return redirect(url_for('admin.kategori'))
-
-
 # --- Produk CRUD ---
 @bp.route('/produk/create', methods=['GET', 'POST'])
 @login_required
 @admin_required
 def produk_create():
     categories = Category.query.order_by(Category.name).all()
-    menu_types = MenuType.query.filter_by(is_active=True).order_by(MenuType.display_order, MenuType.name).all()
     if request.method == 'POST':
         name = request.form.get('name', '').strip()
         category_id = request.form.get('category_id', type=int)
@@ -755,7 +675,6 @@ def produk_create():
                 # Create product first to get ID for image filename
                 prod = Product(
                     category_id=category_id,
-                    menu_type_id=request.form.get('menu_type_id', type=int) or None,
                     name=name,
                     slug=slug,
                     description=description,
@@ -783,7 +702,7 @@ def produk_create():
                     return redirect(url_for('admin.produk'))
                 else:
                     db.session.rollback()
-    return render_template('dashboard/produk_form.html', categories=categories, menu_types=menu_types, product=None)
+    return render_template('dashboard/produk_form.html', categories=categories, product=None)
 
 
 @bp.route('/produk/<int:id>/edit', methods=['GET', 'POST'])
@@ -792,7 +711,6 @@ def produk_create():
 def produk_edit(id):
     product = Product.query.get_or_404(id)
     categories = Category.query.order_by(Category.name).all()
-    menu_types = MenuType.query.filter_by(is_active=True).order_by(MenuType.display_order, MenuType.name).all()
     if request.method == 'POST':
         name = request.form.get('name', '').strip()
         category_id = request.form.get('category_id', type=int)
@@ -821,7 +739,6 @@ def produk_edit(id):
                 flash('Produk dengan nama serupa sudah ada.', 'error')
             else:
                 product.category_id = category_id
-                product.menu_type_id = request.form.get('menu_type_id', type=int) or None
                 product.name = name
                 product.slug = slug
                 product.description = description
@@ -847,7 +764,7 @@ def produk_edit(id):
                 db.session.commit()
                 flash('Produk berhasil diperbarui.', 'success')
                 return redirect(url_for('admin.produk'))
-    return render_template('dashboard/produk_form.html', categories=categories, menu_types=menu_types, product=product)
+    return render_template('dashboard/produk_form.html', categories=categories, product=product)
 
 
 @bp.route('/produk/<int:id>/toggle', methods=['POST'])

@@ -140,7 +140,7 @@
       <button type="submit" class="rounded-full bg-maroon px-3 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-maroon-dark">
         <i class="fa-solid fa-search mr-1"></i>
       </button>
-      {% if search or category_id or menu_type_id or min_price or max_price or availability != 'all' %}
+      {% if search or category_id or min_price or max_price or availability != 'all' %}
       <a href="{{ url_for('main.produk') }}#product-search" class="rounded-full border border-maroon/20 bg-white/80 px-5 py-2.5 text-sm font-semibold text-maroon transition hover:bg-maroon/10">
         Reset
       </a>
@@ -152,8 +152,8 @@
 <!-- Filter tabs by category -->
 <div class="mb-8 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Filter kategori produk">
   <button class="filter-tab active rounded-full border border-maroon bg-maroon px-4 py-2 text-xs font-bold text-white transition hover:bg-maroon-dark focus:outline-none focus:ring-2 focus:ring-maroon focus:ring-offset-2" data-filter="all" role="tab" aria-selected="true">Semua</button>
-  {% for mt in menu_types %}
-  <button class="filter-tab rounded-full border border-maroon/30 px-4 py-2 text-xs font-bold text-maroon transition hover:bg-maroon/10 hover:border-maroon focus:outline-none focus:ring-2 focus:ring-maroon focus:ring-offset-2" data-filter="{{ mt.slug }}" role="tab" aria-selected="false">{{ mt.name }}</button>
+  {% for cat in tab_categories %}
+  <button class="filter-tab rounded-full border border-maroon/30 px-4 py-2 text-xs font-bold text-maroon transition hover:bg-maroon/10 hover:border-maroon focus:outline-none focus:ring-2 focus:ring-maroon focus:ring-offset-2" data-filter="{{ cat.name }}" role="tab" aria-selected="false">{{ cat.name }}</button>
   {% endfor %}
 </div>
 

@@ -31,7 +31,6 @@ def build_cart_summary(user_id):
             'unit': product.stock > 0 and '1 porsi' or 'Habis',
             'stock': product.stock,
             'image': product.image or 'img/assets1.png',
-            'menu_type': product.menu_type.name if product.menu_type else None,
         })
 
     cart_total = cart_subtotal  # Shipping is free

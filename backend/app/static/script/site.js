@@ -87,8 +87,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Auto-scroll to Semua Produk when search/filter is active
   const params = new URLSearchParams(window.location.search);
-  if (params.has('q') || params.has('category') || params.has('menu_type') ||
-      params.has('min_price') || params.has('max_price') || params.get('availability') === 'in_stock' ||
+  if (params.has('q') || params.has('category') ||       params.has('min_price') || params.has('max_price') || params.get('availability') === 'in_stock' ||
       (params.has('sort') && params.get('sort') !== 'newest') || params.has('page')) {
     const target = document.getElementById('semua-produk');
     if (target) {
@@ -112,8 +111,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (toggleFilterBtn && filterExtra) {
     // Show filter extra if any filter is active
     const params = new URLSearchParams(window.location.search);
-    const hasFilter = params.has('category') || params.has('menu_type') ||
-      params.has('min_price') || params.has('max_price') || params.get('availability') === 'in_stock' ||
+    const hasFilter = params.has('category') ||       params.has('min_price') || params.has('max_price') || params.get('availability') === 'in_stock' ||
       (params.has('sort') && params.get('sort') !== 'newest');
     if (hasFilter) {
       filterExtra.classList.remove('hidden');

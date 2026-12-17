@@ -30,8 +30,7 @@
 
         <!-- Product Info -->
         <div>
-          <span class="inline-block rounded-md bg-maroon px-3 py-1 text-xs font-bold uppercase tracking-wider text-white">{{ product.menu_type.name if product.menu_type else 'Lainnya' }}</span>
-          <p class="mt-3 text-xs font-bold uppercase tracking-widest text-maroon/70">{{ product.category.name if product.category else 'Tanpa Kategori' }}</p>
+          <span class="inline-block rounded-md bg-maroon px-3 py-1 text-xs font-bold uppercase tracking-wider text-white">{{ product.category.name if product.category else 'Tanpa Kategori' }}</span>
           <h2 class="mt-1 text-3xl font-extrabold text-maroon lg:text-4xl">{{ product.name }}</h2>
 
           <!-- Rating -->
@@ -88,7 +87,6 @@
           <dl class="mt-8 space-y-1.5 border-t border-maroon pt-5 text-sm text-maroon/85">
             <div><dt class="inline font-semibold">SKU:</dt><dd class="inline">PRD-{{ "%06d"|format(product.id) }}</dd></div>
             <div><dt class="inline font-semibold">Kategori:</dt><dd class="inline">{{ product.category.name if product.category else 'Tanpa Kategori' }}</dd></div>
-            <div><dt class="inline font-semibold">Tipe Menu:</dt><dd class="inline">{{ product.menu_type.name if product.menu_type else 'Lainnya' }}</dd></div>
           </dl>
         </div>
       </div>

@@ -4,23 +4,27 @@ from flask import render_template, url_for, abort, request
 from datetime import datetime, timezone
 from app.main import bp
 from app import db
-from app.models import Product, MenuType, Review, PromoBanner, Order, OrderItem
+from app.models import Product, Category, Review, PromoBanner, Order, OrderItem
 from sqlalchemy import func
 
 
 @bp.route('/')
 def index():
-    # Get active menu types for "Paket Pilihan" section
-    menu_types = MenuType.query.filter_by(is_active=True).order_by(MenuType.display_order).all()
-
-    # Get featured products for "Paket Pilihan" (fallback to first active product per menu type)
+    # "Paket Pilihan": one card per category that has an active product (max 4)
     paket_pilihan = []
-    for mt in menu_types:
-        product = Product.query.filter_by(is_active=True, menu_type_id=mt.id).first()
+    for cat in Category.query.order_by(Category.name).all():
+        product = Product.query.filter_by(is_active=True, category_id=cat.id).first()
         if product:
-            paket_pilihan.append(product)
+            paket_pilihan.append({
+                'id': cat.id,
+                'name': cat.name,
+                'description': cat.description or '',
+                'image': product.image,
+            })
+        if len(paket_pilihan) >= 4:
+            break
 
-    return render_template('index.html', menu_types=menu_types, paket_pilihan=paket_pilihan)
+    return render_template('index.html', paket_pilihan=paket_pilihan)
 
 
 @bp.route('/produk')
@@ -55,15 +59,15 @@ def produk():
             'alt_text': b.alt_text,
         })
 
-    # Get active menu types for filter
-    menu_types = MenuType.query.filter_by(is_active=True).order_by(MenuType.display_order).all()
-    from app.models import Category
     categories = Category.query.order_by(Category.name).all()
+    # Filter tabs only show categories that have at least one active product
+    tab_categories = (Category.query.join(Product)
+                      .filter(Product.is_active == True)
+                      .distinct().order_by(Category.name).all())
 
     # --- Combined customer catalog filters ---
     search = request.args.get('q', '').strip()
     category_id = request.args.get('category', type=int)
-    menu_type_id = request.args.get('menu_type', type=int)
     min_price = request.args.get('min_price', type=int)
     max_price = request.args.get('max_price', type=int)
     availability = request.args.get('availability', 'all').strip()
@@ -92,12 +96,6 @@ def produk():
         if not cat:
             category_id = None
 
-    # Validate menu_type_id
-    if menu_type_id:
-        mt = MenuType.query.get(menu_type_id)
-        if not mt or not mt.is_active:
-            menu_type_id = None
-
     # Build query
     query = Product.query.filter(Product.is_active == True)
 
@@ -106,9 +104,6 @@ def produk():
 
     if category_id:
         query = query.filter(Product.category_id == category_id)
-
-    if menu_type_id:
-        query = query.filter(Product.menu_type_id == menu_type_id)
 
     if min_price is not None:
         query = query.filter(Product.price >= min_price)
@@ -155,8 +150,7 @@ def produk():
             rating=avg_rating,
             reviews=review_count,
             img=p.image.replace('static/', '') if p.image else 'img/assets1.png',
-            category=p.menu_type.name if p.menu_type else 'Lainnya',
-            menu_type_id=p.menu_type_id,
+            category=p.category.name if p.category else 'Lainnya',
         )
 
     all_products = [product_to_dict(p) for p in products]
@@ -201,14 +195,13 @@ def produk():
 
     return render_template('produk.html',
                            promo_slides=slides,
-                           menu_types=menu_types,
                            categories=categories,
+                           tab_categories=tab_categories,
                            featured_products=featured_products,
                            popular_products=popular_products,
                            all_products=all_products,
                            search=search,
                            category_id=category_id,
-                           menu_type_id=menu_type_id,
                            min_price=min_price,
                            max_price=max_price,
                            availability=availability,
@@ -222,9 +215,9 @@ def detail_produk(id):
         from flask import abort
         abort(404)
 
-    # Get related products (same menu type, excluding current)
+    # Get related products (same category, excluding current)
     related_products = Product.query.filter(
-        Product.menu_type_id == product.menu_type_id,
+        Product.category_id == product.category_id,
         Product.is_active == True,
         Product.id != product.id
     ).limit(4).all()

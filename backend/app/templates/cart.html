@@ -53,9 +53,6 @@
                   <a href="{{ url_for('main.detail_produk', id=item.product_id) }}" class="hover:underline">{{ item.name }}</a>
                 </h3>
                 <p class="mt-0.5 text-xs text-stone-500">Rp {{ "{:,.0f}".format(item.price).replace(",", ".") }}{% if item.unit %} / {{ item.unit }}{% endif %}</p>
-                {% if item.menu_type %}
-                <p class="mt-0.5 text-xs text-maroon/70">{{ item.menu_type }}</p>
-                {% endif %}
               </div>
             </div>
 
