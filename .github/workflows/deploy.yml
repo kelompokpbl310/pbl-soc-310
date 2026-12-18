@@ -25,7 +25,7 @@ jobs:
 
           cat <<EOF > ~/.ssh/config
           Host web_server
-            HostName 100.124.165.69
+            HostName ${{ secrets.SERVER_HOST }}
             User ${{ secrets.SERVER_USER }}
             IdentityFile ~/.ssh/id_ed25519
             StrictHostKeyChecking no
@@ -36,6 +36,9 @@ jobs:
           ssh web_server << 'EOF'
             set -e
             cd ~/pbl-soc-310
+            git fetch origin main
+            git restore --source=origin/main --staged --worktree backend/
+            git clean -fd backend/
             git pull origin main
             cd infra
             docker compose up -d --build web web2
