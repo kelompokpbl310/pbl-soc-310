@@ -25,7 +25,7 @@ jobs:
 
           cat <<EOF > ~/.ssh/config
           Host web_server
-            HostName GANTI_DENGAN_IP_TAILSCALE_DMZ
+            HostName 100.124.165.69
             User ${{ secrets.SERVER_USER }}
             IdentityFile ~/.ssh/id_ed25519
             StrictHostKeyChecking no
