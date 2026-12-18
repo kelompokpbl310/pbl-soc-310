@@ -1,0 +1,58 @@
+name: CI/CD Catering Batam
+
+on:
+  push:
+    branches: [ "main" ]   # Otomatis jalan tiap ada push / merge ke main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout kode
+        uses: actions/checkout@v4
+
+      - name: Connect ke Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          authkey: ${{ secrets.TS_AUTHKEY }}
+
+      - name: Setup SSH Key & Bastion ProxyJump
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+
+          cat <<EOF > ~/.ssh/config
+          Host bastion
+            HostName ${{ secrets.BASTION_HOST }}
+            User ${{ secrets.BASTION_USER }}
+            IdentityFile ~/.ssh/id_ed25519
+            StrictHostKeyChecking no
+
+          Host web_server
+            HostName ${{ secrets.SERVER_HOST }}
+            User ${{ secrets.SERVER_USER }}
+            ProxyJump bastion
+            IdentityFile ~/.ssh/id_ed25519
+            StrictHostKeyChecking no
+          EOF
+
+      - name: Sync & Rebuild Docker di VM DMZ
+        run: |
+          ssh web_server << 'EOF'
+            set -e
+            cd ~/pbl-soc-310
+
+            # Tarik kode terbaru dari GitHub
+            git pull origin main
+
+            # Rebuild dan jalankan ulang kontainer web
+            cd infra
+            docker compose up -d --build web web2
+            docker image prune -f
+          EOF
+
+      - name: Health Check Web Live
+        run: |
+          ssh web_server "curl -sf http://localhost:8080/health || exit 1"
