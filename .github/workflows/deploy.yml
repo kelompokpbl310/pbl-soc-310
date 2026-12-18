@@ -2,7 +2,7 @@ name: CI/CD Catering Batam
 
 on:
   push:
-    branches: [ "main" ]   # Otomatis jalan tiap ada push / merge ke main
+    branches: [ "main" ]
 
 jobs:
   deploy:
@@ -17,23 +17,16 @@ jobs:
         with:
           authkey: ${{ secrets.TS_AUTHKEY }}
 
-      - name: Setup SSH Key & Bastion ProxyJump
+      - name: Setup SSH Key (Langsung ke DMZ)
         run: |
           mkdir -p ~/.ssh
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
 
           cat <<EOF > ~/.ssh/config
-          Host bastion
-            HostName ${{ secrets.BASTION_HOST }}
-            User ${{ secrets.BASTION_USER }}
-            IdentityFile ~/.ssh/id_ed25519
-            StrictHostKeyChecking no
-
           Host web_server
-            HostName ${{ secrets.SERVER_HOST }}
+            HostName GANTI_DENGAN_IP_TAILSCALE_DMZ
             User ${{ secrets.SERVER_USER }}
-            ProxyJump bastion
             IdentityFile ~/.ssh/id_ed25519
             StrictHostKeyChecking no
           EOF
@@ -43,11 +36,7 @@ jobs:
           ssh web_server << 'EOF'
             set -e
             cd ~/pbl-soc-310
-
-            # Tarik kode terbaru dari GitHub
             git pull origin main
-
-            # Rebuild dan jalankan ulang kontainer web
             cd infra
             docker compose up -d --build web web2
             docker image prune -f
