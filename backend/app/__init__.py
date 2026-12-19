@@ -80,10 +80,18 @@ def create_app():
     app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL')
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
     app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'dev-secret-change-me')
+    # Reject oversized request bodies with a clean 413 before any processing
+    app.config['MAX_CONTENT_LENGTH'] = 20 * 1024 * 1024  # 20MB
     # Payment proof upload folder (outside static for security)
     app.config['PAYMENT_PROOF_UPLOAD_FOLDER'] = os.getenv(
         'PAYMENT_PROOF_UPLOAD_FOLDER',
         os.path.join(app.root_path, '..', 'uploads', 'payments')
+    )
+    # Product originals: raw admin upload kept as-is, outside static/ so the
+    # unprocessed bytes are never served directly by Flask
+    app.config['PRODUCT_ORIGINAL_UPLOAD_FOLDER'] = os.getenv(
+        'PRODUCT_ORIGINAL_UPLOAD_FOLDER',
+        os.path.join(app.root_path, '..', 'uploads', 'products')
     )
 
     # Initialize extensions

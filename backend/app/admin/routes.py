@@ -16,7 +16,7 @@ from datetime import datetime, timedelta, timezone
 
 
 # Image upload constants
-MAX_FILE_SIZE = 2 * 1024 * 1024  # 2MB
+MAX_FILE_SIZE = 20 * 1024 * 1024  # 20MB (input cap; output is always a compressed <=800px WebP)
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
 UPLOAD_FOLDER = 'static/uploads/products'
 PROMO_UPLOAD_FOLDER = 'static/uploads/promo'
@@ -36,7 +36,7 @@ def save_image(file, folder, prefix='item'):
     file_length = file.tell()
     file.seek(0)
     if file_length > MAX_FILE_SIZE:
-        raise ValueError('Ukuran file maksimal 2MB.')
+        raise ValueError('Ukuran file maksimal 20MB.')
 
     try:
         # Process image with Pillow
@@ -80,6 +80,49 @@ def save_image(file, folder, prefix='item'):
 def save_product_image(file, product_id=None):
     """Process and save product image as WebP, return relative path or None."""
     return save_image(file, UPLOAD_FOLDER, f'product_{product_id}' if product_id else 'product_new')
+
+
+def save_product_original(file, product_id, original_name):
+    """Archive the admin's raw upload as-is, outside static/.
+
+    The displayed image is a re-encoded WebP; this keeps the untouched source
+    file for future re-processing. Returns the stored filename, or None when
+    there is nothing to archive. Raises ValueError when archiving fails.
+    """
+    if not original_name or '.' not in original_name:
+        return None
+    ext = original_name.rsplit('.', 1)[-1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        return None
+
+    folder = current_app.config['PRODUCT_ORIGINAL_UPLOAD_FOLDER']
+    os.makedirs(folder, exist_ok=True)
+    filename = f'product_{product_id}_{uuid.uuid4().hex[:8]}.{ext}'
+    try:
+        file.seek(0)
+        file.save(os.path.join(folder, filename))
+    except (OSError, ValueError) as e:
+        raise ValueError(f'Gagal menyimpan file asli: {e}')
+    return filename
+
+
+def remove_product_files(image_path=None, original_name=None):
+    """Best-effort removal of a product's stored WebP and archived original."""
+    if image_path:
+        path = os.path.join(current_app.root_path, image_path)
+        if os.path.exists(path):
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+    if original_name:
+        folder = current_app.config['PRODUCT_ORIGINAL_UPLOAD_FOLDER']
+        path = os.path.join(folder, original_name)
+        if os.path.exists(path):
+            try:
+                os.remove(path)
+            except OSError:
+                pass
 
 
 def save_promo_image(file, banner_id=None):
@@ -686,12 +729,16 @@ def produk_create():
                 db.session.add(prod)
                 db.session.flush()  # Get ID without committing
 
-                # Handle image upload
+                # Handle image upload: compressed WebP for display,
+                # raw upload archived outside static/
                 image_upload_ok = True
                 try:
                     image_path = save_product_image(image, prod.id)
                     if image_path:
                         prod.image = image_path
+                        original_name = save_product_original(image, prod.id, image.filename)
+                        if original_name:
+                            prod.image_original = original_name
                 except ValueError as e:
                     flash(str(e), 'error')
                     image_upload_ok = False
@@ -749,15 +796,14 @@ def produk_edit(id):
                 # Handle image upload (only if new file provided)
                 if image and image.filename:
                     try:
-                        # Delete old image file if exists
-                        if product.image:
-                            old_path = os.path.join(current_app.root_path, product.image)
-                            if os.path.exists(old_path):
-                                os.remove(old_path)
-
+                        # Process replacements first; the old WebP and archive
+                        # are only removed once the new pair exists on disk
                         image_path = save_product_image(image, product.id)
                         if image_path:
+                            original_name = save_product_original(image, product.id, image.filename)
+                            remove_product_files(product.image, product.image_original)
                             product.image = image_path
+                            product.image_original = original_name
                     except ValueError as e:
                         flash(str(e), 'error')
 
@@ -783,11 +829,8 @@ def produk_toggle(id):
 @admin_required
 def produk_delete(id):
     product = Product.query.get_or_404(id)
-    # Delete image file if exists
-    if product.image:
-        image_path = os.path.join(current_app.root_path, product.image)
-        if os.path.exists(image_path):
-            os.remove(image_path)
+    # Delete stored files: display WebP + archived original
+    remove_product_files(product.image, product.image_original)
     db.session.delete(product)
     db.session.commit()
     flash('Produk berhasil dihapus.', 'success')

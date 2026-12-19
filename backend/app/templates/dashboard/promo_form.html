@@ -12,7 +12,7 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <input type="file" name="image" accept="image/png,image/jpeg,image/webp" {% if not banner %}required{% endif %} class="block w-full text-sm text-maroon/70 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-maroon/10 file:text-maroon hover:file:bg-maroon/20">
-          <p class="mt-1 text-xs text-stone-500">PNG, JPG, atau WebP. Maksimal 2MB. Akan dikonversi ke WebP.</p>
+          <p class="mt-1 text-xs text-stone-500">PNG, JPG, atau WebP. Maksimal 20MB. Akan dikonversi ke WebP.</p>
         </div>
         {% if banner and banner.image %}
         <div>

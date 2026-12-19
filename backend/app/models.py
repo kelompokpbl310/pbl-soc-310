@@ -71,6 +71,7 @@ class Product(db.Model):
     description = db.Column(db.Text, nullable=True)
     price = db.Column(db.Integer, nullable=False)
     image = db.Column(db.String(255), nullable=True)
+    image_original = db.Column(db.String(255), nullable=True)  # archived raw upload, outside static/
     stock = db.Column(db.Integer, default=0)
     is_active = db.Column(db.Boolean, default=True)
     is_featured = db.Column(db.Boolean, default=False)

@@ -16,7 +16,7 @@ from app.main.helpers import normalize_image_to_rgb
 
 UPLOAD_FOLDER = 'static/uploads/avatars'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
-MAX_FILE_SIZE = 2 * 1024 * 1024  # 2MB
+MAX_FILE_SIZE = 20 * 1024 * 1024  # 20MB (input cap; avatar output is always a 256px WebP)
 
 
 def allowed_file(filename):
@@ -81,7 +81,7 @@ def profil_photo():
     file_length = file.tell()
     file.seek(0)
     if file_length > MAX_FILE_SIZE:
-        flash('Ukuran file maksimal 2MB.', 'error')
+        flash('Ukuran file maksimal 20MB.', 'error')
         return redirect(url_for('main.profil'))
 
     try:
