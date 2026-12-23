@@ -720,50 +720,40 @@ document.addEventListener("DOMContentLoaded", () => {
     }, delay);
   }
 
-  // Product search
+  // Product search + category tabs share one pass, so typing keeps the active
+  // tab and clicking a tab keeps the current query.
   const searchInput = $("#product-search");
-  if (searchInput) {
-    searchInput.addEventListener("input", (e) => {
-      const query = e.target.value.toLowerCase().trim();
-      $$(".product-card").forEach((card) => {
-        const name = card.querySelector("h3 a")?.textContent?.toLowerCase() || "";
-        const show = name.includes(query);
-        card.classList.toggle("hidden", !show);
-      });
-      // If a filter tab is active, we need to respect both search and filter
-      const activeFilter = document.querySelector(".filter-tab[aria-selected='true']")?.dataset?.filter || "all";
-      if (activeFilter !== "all") {
-        $$(".product-card").forEach((card) => {
-          const cat = card.dataset.category;
-          const filterMatch = cat.toLowerCase() === activeFilter.toLowerCase();
-          const name = card.querySelector("h3 a")?.textContent?.toLowerCase() || "";
-          const searchMatch = name.includes(query);
-          card.classList.toggle("hidden", !(filterMatch && searchMatch));
-        });
-      }
+  const applyProductFilters = () => {
+    const query = (searchInput?.value || "").toLowerCase().trim();
+    const activeFilter =
+      document.querySelector(".filter-tab[aria-selected='true']")?.dataset?.filter || "all";
+    $$(".product-card").forEach((card) => {
+      const cat = (card.dataset.category || "").toLowerCase();
+      const name = card.querySelector("h3 a")?.textContent?.toLowerCase() || "";
+      const matchesSearch = name.includes(query);
+      const matchesFilter = activeFilter === "all" || cat === activeFilter.toLowerCase();
+      card.classList.toggle("hidden", !(matchesSearch && matchesFilter));
     });
-  }
+  };
+  if (searchInput) searchInput.addEventListener("input", applyProductFilters);
 
-  // Product filter tabs
+  // Product filter tabs. Both class sets mirror the markup in produk.html.
+  // Hover classes are swapped too: `hover:bg-maroon/10` (specificity 0,2,0)
+  // outranks `bg-maroon` (0,1,0), so leaving it on the active tab keeps the
+  // background light while the pointer rests on it — and `border-maroon/30` is
+  // declared after `border-maroon` in site.css, so it would win the border.
+  const TAB_ACTIVE_CLASSES = ["bg-maroon", "text-white", "border-maroon", "hover:bg-maroon-dark"];
+  const TAB_INACTIVE_CLASSES = ["border-maroon/30", "text-maroon", "hover:bg-maroon/10", "hover:border-maroon"];
+
   $$(".filter-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const filter = btn.dataset.filter;
-      // Update active tab
       $$(".filter-tab").forEach((t) => {
         const on = t === btn;
-        t.classList.toggle("bg-maroon", on);
-        t.classList.toggle("text-white", on);
-        t.classList.toggle("border-maroon", on);
-        t.classList.toggle("bg-maroon/30", !on);
-        t.classList.toggle("text-maroon", !on);
-        t.setAttribute("aria-selected", on);
+        TAB_ACTIVE_CLASSES.forEach((c) => t.classList.toggle(c, on));
+        TAB_INACTIVE_CLASSES.forEach((c) => t.classList.toggle(c, !on));
+        t.setAttribute("aria-selected", String(on));
       });
-      // Filter cards
-      $$(".product-card").forEach((card) => {
-        const cat = card.dataset.category;
-        const show = filter === "all" || cat.toLowerCase() === filter.toLowerCase();
-        card.classList.toggle("hidden", !show);
-      });
+      applyProductFilters();
     });
   });
 });

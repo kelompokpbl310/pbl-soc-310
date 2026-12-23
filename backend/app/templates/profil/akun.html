@@ -7,7 +7,7 @@
   <div class="lg:flex">
     {% set active_tab = 'akun' %}
     {% include 'profil/sidebar.html' %}
-    
+
     <!-- Main Content -->
     <main class="lg:flex-1 min-h-screen">
       <section class="py-8 bg-cream min-h-screen">
@@ -21,16 +21,15 @@
             <p class="text-sm text-ink/60">Kelola informasi akun dan foto profil Anda.</p>
 
             <!-- Foto Profil Section -->
-            <form method="POST" action="{{ url_for('main.profil_photo') }}" enctype="multipart/form-data" class="space-y-4 rounded-xl border border-maroon/15 bg-white p-6 transition-shadow hover:shadow-md">
+            <form method="POST" action="{{ url_for('main.profil_photo') }}" enctype="multipart/form-data" class="space-y-4 rounded-xl border border-maroon/15 bg-maroon p-6 transition-shadow hover:shadow-md">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <h4 class="font-bold text-maroon">Foto Profil</h4>
-              <p class="text-sm text-ink/60">Format: PNG, JPG, WebP. Maksimal 20MB. Akan dipotong persegi dan dikonversi ke WebP.</p>
+              <h4 class="font-bold text-white">Foto Profil</h4>
               <div class="flex items-center gap-4">
-                <div class="relative h-24 w-24 shrink-0 rounded-full overflow-hidden border-2 border-maroon bg-cream" id="avatar-preview">
+                <div class="relative h-24 w-24 shrink-0 rounded-full overflow-hidden border-2 border-cream bg-maroon" id="avatar-preview">
                   {% if current_user.avatar %}
                     <img src="{{ url_for('static', filename=current_user.avatar) }}" alt="Preview" class="h-full w-full object-cover" />
                   {% else %}
-                    <span class="flex h-full w-full items-center justify-center rounded-full bg-cream text-maroon font-bold text-3xl">
+                    <span class="flex h-full w-full items-center justify-center rounded-full bg-maroon text-white font-bold text-3xl">
                       {{ current_user.fullname[0].upper() }}
                     </span>
                   {% endif %}
@@ -39,15 +38,15 @@
                   <!-- Native input hidden; the label acts as the button so no browser-default
                        "Choose file" / "No file chosen" text leaks into the UI. -->
                   <input id="avatar-file" name="avatar" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
-                  <label for="avatar-file" class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-maroon px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-all duration-150 hover:bg-maroon-dark">
+                  <label for="avatar-file" class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-cream px-4 py-2.5 text-sm font-bold text-maroon shadow-sm transition-all duration-150 hover:bg-maroon-dark">
                     <i class="fa-solid fa-camera" aria-hidden="true"></i>
                     Pilih Foto
                   </label>
-                  <span id="avatar-file-name" class="mt-1.5 block truncate text-xs text-ink/60">Belum ada foto dipilih</span>
-                  <p class="mt-1 text-xs text-ink/60">PNG, JPG, WebP • Maks 20MB • Akan dipotong persegi</p>
+                  <span id="avatar-file-name" class="mt-1.5 block truncate text-xs text-white/60">Belum ada foto dipilih</span>
+                  <p class="mt-1 text-xs text-white/60">PNG, JPG, WebP • Maks 20MB • Akan dipotong persegi</p>
                 </div>
               </div>
-              <button type="submit" class="w-full rounded-lg bg-maroon py-3 text-sm font-bold text-white hover:bg-maroon-dark shadow-sm transition-all duration-150">Unggah & Simpan Foto</button>
+              <button type="submit" class="w-full rounded-lg bg-cream py-3 text-sm font-bold text-maroon-dark hover:bg-maroon-dark shadow-sm transition-all duration-150">Unggah & Simpan Foto</button>
             </form>
 
             <!-- Info Akun Section -->
