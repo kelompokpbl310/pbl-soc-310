@@ -1,0 +1,40 @@
+storage:
+  type: sqlite
+  path: /data/data.db
+
+endpoints:
+  - name: Nginx Reverse Proxy (Health)
+    group: DMZ
+    url: "http://nginx:8080/health"
+    interval: 30s
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY].status == healthy"
+
+  - name: Web Catering Batam (Public)
+    group: DMZ
+    url: "http://nginx:8080/"
+    interval: 30s
+    conditions:
+      - "[STATUS] == 200"
+
+  - name: Flask Backend 1
+    group: Backend
+    url: "tcp://web:5000"
+    interval: 30s
+    conditions:
+      - "[CONNECTED] == true"
+
+  - name: Flask Backend 2
+    group: Backend
+    url: "tcp://web2:5000"
+    interval: 30s
+    conditions:
+      - "[CONNECTED] == true"
+
+  - name: MySQL Database (VM DB)
+    group: Database
+    url: "tcp://192.168.20.11:3306"
+    interval: 30s
+    conditions:
+      - "[CONNECTED] == true"

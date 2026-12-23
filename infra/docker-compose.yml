@@ -19,11 +19,11 @@ services:
       - BACKEND=http://backend_servers
       - PORT=8080
       - SERVER_NAME=_
-      # Tambahan dari Regynda (ModSec Log)
       - MODSEC_AUDIT_LOG=/var/log/modsec/modsec_audit.log
       - MODSEC_AUDIT_LOG_FORMAT=JSON
     volumes:
       - ./nginx/upstream.conf:/etc/nginx/templates/conf.d/default.conf.template:ro
+      - ./nginx/.htpasswd:/etc/nginx/.htpasswd:ro
       - /var/log/soc/nginx:/var/log/nginx
       - /var/log/soc/modsec:/var/log/modsec
     networks:
@@ -49,6 +49,8 @@ services:
     networks:
       - dmz-net
       - int-net
+    env_file:
+      - ../backend/.env
     environment:
       - DB_HOST=db
       - DB_USER=${MYSQL_USER}
@@ -56,8 +58,10 @@ services:
       - DB_NAME=${MYSQL_DATABASE}
       - UPLOAD_DIR=/app/uploads
       - INSTANCE_NAME=web1
+      - DATABASE_URL=mysql+pymysql://catering_app:P%40ssword123@192.168.20.11:3306/catering_batam
     volumes:
       - uploads_data:/app/uploads
+      - static_uploads_data:/app/app/static/uploads
       - /var/log/soc/app:/app/logs
     deploy:
       resources:
@@ -70,7 +74,7 @@ services:
         max-size: "10m"
         max-file: "3"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      test: ["CMD-SHELL", "timeout 5 bash -c '</dev/tcp/localhost/5000' || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -86,6 +90,8 @@ services:
     networks:
       - dmz-net
       - int-net
+    env_file:
+      - ../backend/.env
     environment:
       - DB_HOST=db
       - DB_USER=${MYSQL_USER}
@@ -93,8 +99,10 @@ services:
       - DB_NAME=${MYSQL_DATABASE}
       - UPLOAD_DIR=/app/uploads
       - INSTANCE_NAME=web2
+      - DATABASE_URL=mysql+pymysql://catering_app:P%40ssword123@192.168.20.11:3306/catering_batam
     volumes:
       - uploads_data:/app/uploads
+      - static_uploads_data:/app/app/static/uploads
       - /var/log/soc/app:/app/logs
     deploy:
       resources:
@@ -107,7 +115,7 @@ services:
         max-size: "10m"
         max-file: "3"
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      test: ["CMD-SHELL", "timeout 5 bash -c '</dev/tcp/localhost/5000' || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -136,6 +144,35 @@ services:
         max-size: "10m"
         max-file: "3"
 
+#  uptime-kuma:
+#    image: louislam/uptime-kuma:2
+#    container_name: uptime-kuma
+#    restart: unless-stopped
+#    ports:
+#      - "3001:3001"
+#    volumes:
+#      - ./uptime-kuma-data:/app/data
+#    networks:
+#      - int-net
+
+  gatus:
+    image: twinproduction/gatus:latest
+    container_name: gatus
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:8080"
+    volumes:
+      - ./gatus/config.yaml:/config/config.yaml:ro
+      - gatus_data:/data
+    depends_on:
+      - nginx
+    networks:
+      - dmz-net
+      - int-net
+
+
 volumes:
   db_data:
   uploads_data:
+  static_uploads_data:
+  gatus_data:

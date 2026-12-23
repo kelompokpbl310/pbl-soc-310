@@ -8,3 +8,6 @@ backups/
 *.sql
 
 infra/uptime-kuma-data/
+
+infra/nginx/.htpasswd
+infra/nginx/upstream.conf.bak
