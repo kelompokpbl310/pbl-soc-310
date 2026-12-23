@@ -7,9 +7,9 @@ Proyek PBL Semester 3 - Rekayasa Keamanan Siber, Politeknik Negeri Batam.
 |------|-----|-------|
 | Zaid Fathin Al Faiz | 4332501015 | DevOps |
 | Arys Apriatna Ananda | 4332501006 | Web |
-| Yayang Ariesty | 4332501010 | Network |
-| Salsabela Maharani | 4332501013 | SOC |
-| Regynda Ayudya | 4332501024 | Defender |
+| Yayang Ariesty | 4332501010 | SOC |
+| Salsabela Maharani | 4332501013 | Network |
+| Regynda Ayudya | 4332501024 | SOC|
 
 ## Arsitektur
 - DMZ: Nginx + ModSecurity (WAF)
