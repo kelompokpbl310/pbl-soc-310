@@ -21,7 +21,8 @@ jobs:
 
       - name: Validate Docker Compose
         run: |
-          cp infra/.env.example infra/.env
+          cp infra/.env.example infra/.env 
+          touch backend/.env
           docker compose -f infra/docker-compose.yml config -q
 
       - name: Setup Python
