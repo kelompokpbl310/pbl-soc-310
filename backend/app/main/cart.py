@@ -6,6 +6,13 @@ from app.main import bp
 from app import db
 from app.models import Product, CartItem
 from app.main.helpers import build_cart_summary
+from app.security_utils import is_safe_url
+
+
+def _safe_referrer(fallback):
+    """Return the referrer only when it points back at this host."""
+    referrer = request.referrer
+    return referrer if is_safe_url(referrer) else fallback
 
 
 @bp.route('/keranjang')
@@ -36,27 +43,27 @@ def cart_add():
         if is_ajax:
             return jsonify({'success': False, 'message': 'Produk tidak valid.'}), 400
         flash('Produk tidak valid.', 'error')
-        return redirect(request.referrer or url_for('main.produk'))
+        return redirect(_safe_referrer(url_for('main.produk')))
 
     product = db.session.get(Product, product_id)
     if not product or not product.is_active:
         if is_ajax:
             return jsonify({'success': False, 'message': 'Produk tidak ditemukan.'}), 404
         flash('Produk tidak ditemukan.', 'error')
-        return redirect(request.referrer or url_for('main.produk'))
+        return redirect(_safe_referrer(url_for('main.produk')))
 
     # Stock 0 means not purchasable
     if product.stock <= 0:
         if is_ajax:
             return jsonify({'success': False, 'message': 'Produk ini sedang habis stok.'}), 409
         flash('Produk ini sedang habis stok.', 'error')
-        return redirect(request.referrer or url_for('main.detail_produk', id=product_id))
+        return redirect(_safe_referrer(url_for('main.detail_produk', id=product_id)))
 
     if quantity > product.stock:
         if is_ajax:
             return jsonify({'success': False, 'message': f'Stok tersedia hanya {product.stock}.'}), 409
         flash(f'Stok tersedia hanya {product.stock}.', 'error')
-        return redirect(request.referrer or url_for('main.detail_produk', id=product_id))
+        return redirect(_safe_referrer(url_for('main.detail_produk', id=product_id)))
 
     # Find or create CartItem for current user
     cart_item = CartItem.query.filter_by(user_id=current_user.id, product_id=product_id).first()

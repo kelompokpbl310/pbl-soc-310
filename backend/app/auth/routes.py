@@ -6,6 +6,7 @@ from app.auth import bp
 from app import db
 from app.models import User, EmailOTP
 from app.security_logging import log_auth_event
+from app.security_utils import is_safe_url
 from app.auth.forms import LoginForm, RegistrationForm, OTPVerificationForm, ResendOTPForm, LogoutForm
 from app.auth.helpers import (
     generate_otp_code, hash_otp_code, check_otp_code,
@@ -106,10 +107,12 @@ def login():
                     role=user.role,
                     status='success'
                 )
+            # Only follow same-host targets; anything else falls back to the
+            # default landing page for the role
             next_page = request.args.get('next')
-            if user.role == 'admin':
-                return redirect(next_page or url_for('admin.dashboard'))
-            return redirect(next_page or url_for('main.index'))
+            if not is_safe_url(next_page):
+                next_page = url_for('admin.dashboard') if user.role == 'admin' else url_for('main.index')
+            return redirect(next_page)
         else:
             # Log failed login attempt
             reason = 'invalid_credentials' if user else 'user_not_found'

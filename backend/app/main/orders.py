@@ -39,7 +39,8 @@ def order_detail(order_code):
             links = []
             for pid, pname in unreviewed:
                 url = url_for('main.detail_produk', id=pid) + '#ulasan'
-                links.append(f'<a href="{url}" class="font-bold text-maroon underline hover:text-maroon-dark">{escape(pname)}</a>')
+                # escape() every dynamic value before it enters the HTML string
+                links.append(f'<a href="{escape(url)}" class="font-bold text-maroon underline hover:text-maroon-dark">{escape(pname)}</a>')
             message = Markup(f'Pesanan Anda sudah selesai! Yuk, beri ulasan untuk: {", ".join(links)}.')
             flash(message, 'info')
     
