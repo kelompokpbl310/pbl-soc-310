@@ -654,31 +654,93 @@ document.addEventListener("DOMContentLoaded", () => {
     reader.readAsDataURL(file);
   });
 
-  // Profile photo form (akun page): custom file button — filename text, live preview,
-  // and a submit guard (the input is hidden, so native `required` cannot be used).
+  // Profile photo form (akun page): drag-and-drop zone — validation, filename text,
+  // live preview, and a submit guard (the input is sr-only, so native `required` cannot be used).
   const avatarFile = $("#avatar-file");
   if (avatarFile) {
     const fileName = $("#avatar-file-name");
+    const dropzone = $("#avatar-dropzone");
     const photoForm = avatarFile.closest("form");
+    const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/webp"];
+    const MAX_BYTES = 20 * 1024 * 1024;
     const setName = (text, colorClass) => {
       if (!fileName) return;
       fileName.textContent = text;
       fileName.classList.remove("text-ink/60", "text-red-600", "text-maroon", "font-semibold");
       fileName.classList.add(colorClass, "font-semibold");
     };
-    avatarFile.addEventListener("change", () => {
-      const file = avatarFile.files[0];
-      if (!file) return;
+    const validateFile = (file) => {
+      if (!ALLOWED_TYPES.includes(file.type)) {
+        return "Format file harus PNG, JPG, atau WebP.";
+      }
+      if (file.size > MAX_BYTES) {
+        return "Ukuran file maksimal 20MB.";
+      }
+      return null;
+    };
+    const showPreview = (file) => {
       setName(file.name, "text-maroon");
       const reader = new FileReader();
       reader.onload = (ev) => {
         const preview = $("#avatar-preview");
         if (preview) {
-          preview.innerHTML = `<img src="${ev.target.result}" alt="Preview" class="h-full w-full object-cover" />`;
+          const img = document.createElement("img");
+          img.src = ev.target.result;
+          img.alt = "Preview";
+          img.className = "h-full w-full object-cover";
+          preview.replaceChildren(img);
         }
       };
       reader.readAsDataURL(file);
+    };
+    avatarFile.addEventListener("change", () => {
+      const file = avatarFile.files[0];
+      if (!file) return;
+      const error = validateFile(file);
+      if (error) {
+        avatarFile.value = "";
+        setName(error, "text-red-600");
+        return;
+      }
+      showPreview(file);
     });
+    if (dropzone) {
+      const setDropActive = (active) => {
+        dropzone.classList.toggle("border-maroon", active);
+        dropzone.classList.toggle("bg-maroon/5", active);
+        dropzone.classList.toggle("border-stone-300", !active);
+        dropzone.classList.toggle("bg-white", !active);
+      };
+      ["dragenter", "dragover"].forEach((type) => {
+        dropzone.addEventListener(type, (e) => {
+          e.preventDefault();
+          setDropActive(true);
+        });
+      });
+      dropzone.addEventListener("dragleave", (e) => {
+        if (!dropzone.contains(e.relatedTarget)) {
+          setDropActive(false);
+        }
+      });
+      dropzone.addEventListener("dragend", () => {
+        setDropActive(false);
+      });
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        setDropActive(false);
+        const file = e.dataTransfer?.files?.[0];
+        if (!file) return;
+        const error = validateFile(file);
+        if (error) {
+          setName(error, "text-red-600");
+          return;
+        }
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        avatarFile.files = dt.files;
+        showPreview(file);
+      });
+    }
     photoForm?.addEventListener("submit", (e) => {
       if (!avatarFile.files.length) {
         e.preventDefault();

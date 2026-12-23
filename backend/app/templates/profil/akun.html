@@ -18,14 +18,14 @@
           <!-- AKUN CONTENT -->
           <section class="space-y-4" aria-labelledby="akun-label">
             <h3 id="akun-label" class="font-opsdisplay text-lg font-bold text-maroon-dark">Akun</h3>
-            <p class="text-sm text-ink/60">Kelola informasi akun dan foto profil Anda.</p>
+            <p class="text-sm text-maroon/60">Kelola informasi akun dan foto profil Anda.</p>
 
             <!-- Foto Profil Section -->
-            <form method="POST" action="{{ url_for('main.profil_photo') }}" enctype="multipart/form-data" class="space-y-4 rounded-xl border border-maroon/15 bg-maroon p-6 transition-shadow hover:shadow-md">
+            <form method="POST" action="{{ url_for('main.profil_photo') }}" enctype="multipart/form-data" class="space-y-4 rounded-xl border border-maroon/15 bg-white p-6 shadow-sm transition-shadow hover:shadow-md">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <h4 class="font-bold text-white">Foto Profil</h4>
+              <h4 class="font-bold text-maroon">Foto Profil</h4>
               <div class="flex items-center gap-4">
-                <div class="relative h-24 w-24 shrink-0 rounded-full overflow-hidden border-2 border-cream bg-maroon" id="avatar-preview">
+                <div class="relative h-24 w-24 shrink-0 rounded-full overflow-hidden border-2 border-maroon/20 bg-maroon" id="avatar-preview">
                   {% if current_user.avatar %}
                     <img src="{{ url_for('static', filename=current_user.avatar) }}" alt="Preview" class="h-full w-full object-cover" />
                   {% else %}
@@ -34,19 +34,18 @@
                     </span>
                   {% endif %}
                 </div>
-                <div class="flex-1">
-                  <!-- Native input hidden; the label acts as the button so no browser-default
-                       "Choose file" / "No file chosen" text leaks into the UI. -->
-                  <input id="avatar-file" name="avatar" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
-                  <label for="avatar-file" class="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-cream px-4 py-2.5 text-sm font-bold text-maroon shadow-sm transition-all duration-150 hover:bg-maroon-dark">
-                    <i class="fa-solid fa-camera" aria-hidden="true"></i>
-                    Pilih Foto
-                  </label>
-                  <span id="avatar-file-name" class="mt-1.5 block truncate text-xs text-white/60">Belum ada foto dipilih</span>
-                  <p class="mt-1 text-xs text-white/60">PNG, JPG, WebP • Maks 20MB • Akan dipotong persegi</p>
-                </div>
+                <p class="text-sm text-maroon/60">Pratinjau foto profil Anda saat ini.</p>
               </div>
-              <button type="submit" class="w-full rounded-lg bg-cream py-3 text-sm font-bold text-maroon-dark hover:bg-maroon-dark shadow-sm transition-all duration-150">Unggah & Simpan Foto</button>
+              <div class="space-y-1.5">
+                <label for="avatar-file" id="avatar-dropzone" class="flex min-h-[120px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-stone-300 bg-white p-6 text-center transition-colors duration-150 hover:border-maroon hover:bg-maroon/5 focus-within:border-maroon focus-within:bg-maroon/5">
+                  <input id="avatar-file" name="avatar" type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" />
+                  <i class="fa-solid fa-cloud-arrow-up text-2xl text-maroon/70" aria-hidden="true"></i>
+                  <p class="text-sm text-maroon/70">Tarik foto ke sini atau <span class="font-bold text-maroon">pilih file</span></p>
+                  <span id="avatar-file-name" class="block max-w-full truncate text-xs text-maroon/60">Belum ada foto dipilih</span>
+                </label>
+                <p class="text-xs text-maroon/60">PNG, JPG, WebP • Maks 20MB • Akan dipotong persegi</p>
+              </div>
+              <button type="submit" class="w-full rounded-lg bg-maroon py-3 text-sm font-bold text-white shadow-sm transition-all duration-150 hover:bg-maroon-dark">Unggah & Simpan Foto</button>
             </form>
 
             <!-- Info Akun Section -->
@@ -56,22 +55,22 @@
               <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label for="fullname" class="block text-[11px] font-bold uppercase tracking-widest text-maroon">Nama Lengkap</label>
-                  <input id="fullname" name="fullname" type="text" value="{{ current_user.fullname }}" required class="mt-1 w-full rounded-lg border border-maroon/20 bg-paper px-4 py-2.5 text-sm font-semibold normal-case tracking-normal text-ink outline-none focus:border-maroon focus:ring-2 focus:ring-gold/30 transition-all duration-150" />
+                  <input id="fullname" name="fullname" type="text" value="{{ current_user.fullname }}" required class="mt-1 w-full rounded-lg border border-maroon/20 bg-paper px-4 py-2.5 text-sm font-semibold normal-case tracking-normal text-maroon outline-none focus:border-maroon focus:ring-2 focus:ring-gold/30 transition-all duration-150" />
                 </div>
                 <div>
                   <label for="username" class="block text-[11px] font-bold uppercase tracking-widest text-maroon">Username</label>
-                  <input id="username" type="text" value="{{ current_user.username }}" disabled class="mt-1 w-full rounded-lg border border-maroon/20 bg-stone-50 px-4 py-2.5 text-sm text-ink/50 cursor-not-allowed" />
-                  <p class="mt-1 text-xs text-ink/50">Username tidak bisa diubah.</p>
+                  <input id="username" type="text" value="{{ current_user.username }}" disabled class="mt-1 w-full rounded-lg border border-maroon/20 bg-stone-50 px-4 py-2.5 text-sm text-maroon/50 cursor-not-allowed" />
+                  <p class="mt-1 text-xs text-maroon/50">Username tidak bisa diubah.</p>
                 </div>
               </div>
               <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label for="email" class="block text-[11px] font-bold uppercase tracking-widest text-maroon">Email</label>
-                  <input id="email" name="email" type="email" value="{{ current_user.email }}" required class="mt-1 w-full rounded-lg border border-maroon/20 bg-paper px-4 py-2.5 text-sm font-semibold normal-case tracking-normal text-ink outline-none focus:border-maroon focus:ring-2 focus:ring-gold/30 transition-all duration-150" />
+                  <input id="email" name="email" type="email" value="{{ current_user.email }}" required class="mt-1 w-full rounded-lg border border-maroon/20 bg-paper px-4 py-2.5 text-sm font-semibold normal-case tracking-normal text-maroon outline-none focus:border-maroon focus:ring-2 focus:ring-gold/30 transition-all duration-150" />
                 </div>
                 <div>
                   <label for="phone" class="block text-[11px] font-bold uppercase tracking-widest text-maroon">Nomor Telepon</label>
-                  <input id="phone" name="phone" type="tel" value="{{ current_user.phone or '' }}" placeholder="Contoh: +62 8xx xxx xxxx" class="mt-1 w-full rounded-lg border border-maroon/20 bg-paper px-4 py-2.5 text-sm text-ink outline-none focus:border-maroon focus:ring-2 focus:ring-gold/30 transition-all duration-150" />
+                  <input id="phone" name="phone" type="tel" value="{{ current_user.phone or '' }}" placeholder="Contoh: +62 8xx xxx xxxx" class="mt-1 w-full rounded-lg border border-maroon/20 bg-paper px-4 py-2.5 text-sm text-maroon outline-none focus:border-maroon focus:ring-2 focus:ring-gold/30 transition-all duration-150" />
                 </div>
               </div>
               <button type="submit" class="w-full rounded-lg bg-maroon py-3 text-sm font-bold text-white hover:bg-maroon-dark shadow-sm transition-all duration-150">Simpan Perubahan</button>
