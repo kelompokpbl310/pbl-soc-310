@@ -29,7 +29,7 @@
             </div>
 
             <!-- Status Badge (Horizontal, compact) -->
-            <div class="rounded-2xl border border-maroon/10 bg-cream p-4 shadow-xl">
+            <div class="rounded-xl border border-maroon/15 bg-white p-4 shadow-sm">
               <div class="flex flex-wrap items-center gap-3">
                 <span class="text-sm font-bold text-maroon">Status:</span>
                 {% set status_order = ['pending_payment', 'waiting_verification', 'paid', 'processing', 'delivered', 'cancelled'] %}
@@ -41,26 +41,26 @@
                   'delivered': 'Selesai',
                   'cancelled': 'Dibatalkan'
                 } %}
-                {% set status_colors = {
-                  'pending_payment': 'amber',
-                  'waiting_verification': 'blue',
-                  'paid': 'indigo',
-                  'processing': 'violet',
-                  'delivered': 'emerald',
-                  'cancelled': 'stone'
+                {% set status_styles = {
+                  'pending_payment': 'border-gold/50 bg-gold/15 text-ink',
+                  'waiting_verification': 'border-maroon/20 bg-cream text-maroon-dark',
+                  'paid': 'border-maroon/25 bg-maroon/10 text-maroon',
+                  'processing': 'border-gold/60 bg-gold/25 text-maroon-dark',
+                  'delivered': 'border-maroon-dark bg-maroon-dark text-cream',
+                  'cancelled': 'border-ink/15 bg-stone-100 text-ink/60'
                 } %}
                 {% set current_idx = status_order.index(order.status) if order.status in status_order else 0 %}
                 {% set show_keys = [status_order[current_idx]] + (status_order[current_idx+1:] if current_idx < status_order|length - 1 else []) %}
                 {% for step_key in show_keys[:2] %}
-                  <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold
-                              {% if loop.first %}bg-{{status_colors[step_key]}}-100 text-{{status_colors[step_key]}}-700{% else %}bg-stone-100 text-stone-500{% endif %}">
+                  <span class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold
+                              {% if loop.first %}{{ status_styles.get(step_key, 'border-ink/15 bg-stone-100 text-ink/60') }}{% else %}border-maroon/15 bg-paper text-ink/50{% endif %}">
                     {% if loop.first %}
                       <i class="fa-solid fa-circle-check w-3.5 h-3.5"></i>
                     {% else %}
                       <i class="fa-solid fa-chevron-right w-3.5 h-3.5"></i>
                     {% endif %}
                     {{ status_labels[step_key] }}
-                    {% if loop.first %}<span class="text-[10px] font-normal text-{{status_colors[step_key]}}-600">(sekarang)</span>{% endif %}
+                    {% if loop.first %}<span class="text-[10px] font-normal opacity-80">(sekarang)</span>{% endif %}
                   </span>
                 {% endfor %}
               </div>
@@ -69,34 +69,34 @@
             <!-- Order Info Grid -->
             <div class="grid gap-6 lg:grid-cols-2">
               <!-- Items -->
-              <div class="rounded-2xl border border-maroon/10 bg-cream p-6 shadow-xl">
+              <div class="rounded-xl border border-maroon/15 bg-white p-6 shadow-sm">
                 <h4 class="text-sm font-bold text-maroon mb-4">Item Pesanan</h4>
                 <div class="space-y-4">
                   {% for item in order.items %}
-                  <div class="flex items-center gap-4 rounded-lg border border-maroon/10 bg-white p-4">
-                    <a href="{{ url_for('main.detail_produk', id=item.product_id) }}" class="block h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-maroon/10 bg-stone-200" aria-label="{{ item.product_name }}">
+                  <div class="flex items-center gap-4 rounded-lg border border-maroon/15 bg-paper p-4">
+                    <a href="{{ url_for('main.detail_produk', id=item.product_id) }}" class="block h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-maroon/15 bg-cream" aria-label="{{ item.product_name }}">
                       {% if item.product and item.product.image %}
                       <img src="{{ url_for('static', filename=item.product.image.replace('static/', '')) }}" alt="{{ item.product_name }}" loading="lazy" class="h-full w-full object-cover">
                       {% else %}
-                      <div class="flex h-full w-full items-center justify-center text-xs text-stone-500">No image</div>
+                      <div class="flex h-full w-full items-center justify-center text-xs text-ink/50">No image</div>
                       {% endif %}
                     </a>
                     <div class="flex-1 min-w-0">
                       <p class="text-sm font-semibold text-maroon truncate">{{ item.product_name }}</p>
-                      <p class="text-xs text-stone-500">{{ item.quantity }} × Rp {{ "{:,.0f}".format(item.unit_price).replace(",", ".") }}</p>
+                      <p class="text-xs text-ink/60">{{ item.quantity }} × Rp {{ "{:,.0f}".format(item.unit_price).replace(",", ".") }}</p>
                     </div>
-                    <p class="whitespace-nowrap text-sm font-semibold text-maroon">Rp {{ "{:,.0f}".format(item.subtotal).replace(",", ".") }}</p>
+                    <p class="whitespace-nowrap text-sm font-semibold text-ink">Rp {{ "{:,.0f}".format(item.subtotal).replace(",", ".") }}</p>
                   </div>
                   {% endfor %}
                 </div>
-                <div class="mt-4 border-t border-maroon/15 pt-4 space-y-2 text-sm text-maroon/85">
+                <div class="mt-4 border-t border-maroon/15 pt-4 space-y-2 text-sm text-ink/80">
                   <p class="flex justify-between">
                     <span>Subtotal ({{ order.items|length }} item)</span>
-                    <span class="font-semibold">Rp {{ "{:,.0f}".format(order.total_price).replace(",", ".") }}</span>
+                    <span class="font-semibold text-ink">Rp {{ "{:,.0f}".format(order.total_price).replace(",", ".") }}</span>
                   </p>
                   <p class="flex justify-between">
                     <span>Ongkos Kirim (Area Batam)</span>
-                    <span class="font-bold uppercase text-emerald-700">Gratis</span>
+                    <span class="font-bold uppercase text-maroon">Gratis</span>
                   </p>
                   <p class="flex justify-between border-t border-maroon/15 pt-3 text-base font-bold text-maroon">
                     <span>Total</span>
@@ -106,10 +106,10 @@
               </div>
 
               <!-- Delivery & Payment Info -->
-              <div class="rounded-2xl border border-maroon/10 bg-cream p-6 shadow-xl space-y-6">
+              <div class="rounded-xl border border-maroon/15 bg-white p-6 shadow-sm space-y-6">
                 <div>
                   <h4 class="text-sm font-bold text-maroon mb-3">Informasi Pengiriman</h4>
-                  <dl class="space-y-3 text-sm text-maroon/85">
+                  <dl class="space-y-3 text-sm text-ink/80">
                     <div class="grid grid-cols-3 gap-2">
                       <dt class="font-semibold">Penerima:</dt>
                       <dd class="col-span-2">{{ order.recipient_name }}</dd>
@@ -141,30 +141,30 @@
                   </dl>
                 </div>
 
-                <div class="border-t border-maroon/10 pt-6">
+                <div class="border-t border-maroon/15 pt-6">
                   <h4 class="text-sm font-bold text-maroon mb-3">Pembayaran</h4>
-                  <dl class="space-y-3 text-sm text-maroon/85">
+                  <dl class="space-y-3 text-sm text-ink/80">
                     <div class="grid grid-cols-3 gap-2">
                       <dt class="font-semibold">Metode:</dt>
                       <dd class="col-span-2">
                         {% if order.midtrans_payment_type %}
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-700">
+                        <span class="inline-flex items-center gap-1.5 rounded-full border border-maroon/20 bg-maroon/10 px-2.5 py-1 text-xs font-semibold text-maroon">
                           <i class="fa-solid fa-credit-card"></i> {{ order.midtrans_payment_type|capitalize }}
                         </span>
                         {% elif order.payment_method == 'midtrans' %}
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-700">
+                        <span class="inline-flex items-center gap-1.5 rounded-full border border-maroon/20 bg-maroon/10 px-2.5 py-1 text-xs font-semibold text-maroon">
                           <i class="fa-solid fa-credit-card"></i> Midtrans
                         </span>
                         {% elif order.payment_method == 'transfer' %}
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+                        <span class="inline-flex items-center gap-1.5 rounded-full border border-maroon/20 bg-cream px-2.5 py-1 text-xs font-semibold text-maroon-dark">
                           <i class="fa-solid fa-university"></i> Transfer Bank
                         </span>
                         {% elif order.payment_method == 'cod' %}
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                        <span class="inline-flex items-center gap-1.5 rounded-full border border-gold/50 bg-gold/15 px-2.5 py-1 text-xs font-semibold text-ink">
                           <i class="fa-solid fa-hand-holding-dollar"></i> COD (Bayar di Tempat)
                         </span>
                         {% else %}
-                        <span class="inline-flex items-center gap-1.5 rounded-full bg-stone-50 px-2.5 py-1 text-xs font-semibold text-stone-700">
+                        <span class="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-paper px-2.5 py-1 text-xs font-semibold text-ink/70">
                           {{ order.payment_method }}
                         </span>
                         {% endif %}
@@ -179,35 +179,35 @@
 
                 <!-- Midtrans Payment -->
                 {% if order.payment_method == 'midtrans' and order.status == 'pending_payment' and order.snap_token %}
-                <div class="border-t border-maroon/10 pt-6 rounded-xl bg-amber-50 p-4 border-amber-200">
-                  <h4 class="text-sm font-bold text-amber-800 mb-3 flex items-center gap-2">
+                <div class="rounded-xl border border-gold/50 bg-gold/15 p-4">
+                  <h4 class="text-sm font-bold text-maroon-dark mb-3 flex items-center gap-2">
                     <i class="fa-solid fa-credit-card"></i> Pembayaran
                   </h4>
-                  <p class="text-sm text-amber-700 mb-3">Klik tombol di bawah untuk melanjutkan pembayaran.</p>
+                  <p class="text-sm text-ink/80 mb-3">Klik tombol di bawah untuk melanjutkan pembayaran.</p>
                   <button type="button" id="pay-btn" data-snap-token="{{ order.snap_token }}" data-client-key="{{ client_key }}" data-is-production="{{ 'true' if is_production else 'false' }}"
-                    class="inline-flex items-center justify-center gap-2 rounded-full bg-amber-600 px-6 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-amber-700 w-full">
+                    class="inline-flex items-center justify-center gap-2 rounded-full bg-maroon px-6 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-maroon-dark w-full">
                     <i class="fa-solid fa-credit-card"></i> Bayar Sekarang
                   </button>
                   {% if order.midtrans_order_id %}
-                  <p class="mt-2 text-xs text-amber-600">Order ID: {{ order.midtrans_order_id }}</p>
+                  <p class="mt-2 text-xs text-ink/60">Order ID: {{ order.midtrans_order_id }}</p>
                   {% endif %}
                 </div>
                 {% elif order.payment_method == 'midtrans' and order.status == 'pending_payment' and not order.snap_token %}
-                <div class="border-t border-maroon/10 pt-6 rounded-xl bg-red-50 p-4 border-red-200">
-                  <h4 class="text-sm font-bold text-red-800 mb-3 flex items-center gap-2">
+                <div class="rounded-xl border border-maroon/30 bg-maroon/5 p-4">
+                  <h4 class="text-sm font-bold text-maroon-dark mb-3 flex items-center gap-2">
                     <i class="fa-solid fa-circle-exclamation"></i> Pembayaran Belum Siap
                   </h4>
-                  <p class="text-sm text-red-700 mb-3">Token pembayaran belum tersedia. Silakan coba lagi.</p>
-                  <a href="{{ url_for('main.order_detail', order_code=order.order_code) }}" class="inline-flex items-center justify-center gap-2 rounded-full bg-red-600 px-6 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-red-700 w-full">
+                  <p class="text-sm text-maroon mb-3">Token pembayaran belum tersedia. Silakan coba lagi.</p>
+                  <a href="{{ url_for('main.order_detail', order_code=order.order_code) }}" class="inline-flex items-center justify-center gap-2 rounded-full bg-maroon px-6 py-2.5 text-sm font-semibold text-white shadow transition hover:bg-maroon-dark w-full">
                     <i class="fa-solid fa-rotate"></i> Coba Lagi
                   </a>
                 </div>
                 {% elif order.payment_method == 'midtrans' and order.status in ('paid', 'processing', 'delivered') %}
-                <div class="border-t border-maroon/10 pt-6 rounded-xl bg-emerald-50 p-4 border-emerald-200">
-                  <h4 class="text-sm font-bold text-emerald-800 mb-3 flex items-center gap-2">
+                <div class="rounded-xl border border-maroon/20 bg-cream/60 p-4">
+                  <h4 class="text-sm font-bold text-maroon-dark mb-3 flex items-center gap-2">
                     <i class="fa-solid fa-circle-check"></i> Pembayaran Berhasil
                   </h4>
-                  <dl class="space-y-2 text-sm text-emerald-700">
+                  <dl class="space-y-2 text-sm text-ink/80">
                     {% if order.midtrans_payment_type %}
                     <div class="grid grid-cols-3 gap-2">
                       <dt class="font-semibold">Metode:</dt>
@@ -229,9 +229,9 @@
                   </dl>
                 </div>
                 {% elif order.payment_proof %}
-                <div class="border-t border-maroon/10 pt-6">
+                <div class="border-t border-maroon/15 pt-6">
                   <h4 class="text-sm font-bold text-maroon mb-3">Bukti Pembayaran</h4>
-                  <div class="rounded-lg border border-maroon/10 bg-white p-3">
+                  <div class="rounded-lg border border-maroon/15 bg-paper p-3">
                     {% if order.payment_proof.endswith('.pdf') %}
                     <a href="{{ url_for('main.view_payment_proof', order_code=order.order_code) }}" target="_blank" class="inline-flex items-center gap-2 text-sm font-semibold text-maroon hover:underline">
                       <i class="fa-solid fa-file-pdf"></i> Lihat Bukti Transfer (PDF)
@@ -241,28 +241,28 @@
                       <i class="fa-solid fa-image"></i> Lihat Bukti Transfer
                     </a>
                     {% endif %}
-                    <p class="mt-1 text-xs text-maroon/70">Diunggah pada {{ order.payment_uploaded_at.strftime('%d %B %Y %H:%M') }}</p>
+                    <p class="mt-1 text-xs text-ink/60">Diunggah pada {{ order.payment_uploaded_at.strftime('%d %B %Y %H:%M') }}</p>
                   </div>
                 </div>
                 {% endif %}
 
                 <!-- Cancel Button -->
                 {% if order.can_customer_cancel() %}
-                <div class="border-t border-maroon/10 pt-6">
+                <div class="border-t border-maroon/15 pt-6">
                   <form method="POST" action="{{ url_for('main.order_cancel', order_code=order.order_code) }}" onsubmit="return confirm('Yakin ingin membatalkan pesanan ini? Stok akan dikembalikan.');">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-full border-2 border-red-400 px-6 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-50 hover:text-red-700 w-full">
+                    <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-full border-2 border-maroon px-6 py-2.5 text-sm font-semibold text-maroon transition hover:bg-maroon/5 hover:text-maroon-dark w-full">
                       <i class="fa-solid fa-ban"></i> Batalkan Pesanan
                     </button>
                   </form>
-                  <p class="mt-2 text-xs text-stone-500 text-center">Hanya bisa dibatalkan sebelum pembayaran (status: Menunggu Pembayaran).</p>
+                  <p class="mt-2 text-xs text-ink/50 text-center">Hanya bisa dibatalkan sebelum pembayaran (status: Menunggu Pembayaran).</p>
                 </div>
                 {% endif %}
               </div>
             </div>
 
             <!-- Order Meta -->
-            <div class="rounded-xl border border-maroon/10 bg-white p-4 text-sm text-maroon/70">
+            <div class="rounded-xl border border-maroon/15 bg-white p-4 text-sm text-ink/70 shadow-sm">
               <dl class="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <dt>Dibuat pada:</dt>
                 <dd class="font-semibold">{{ order.created_at.strftime('%d %B %Y %H:%M') }}</dd>
