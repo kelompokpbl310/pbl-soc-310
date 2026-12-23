@@ -791,7 +791,7 @@ def produk_edit(id):
                 product.description = description
                 product.price = price
                 product.stock = stock
-                product.is_featured = bool(request.form.get('is_featured'))
+                product.is_featured = (request.form.get('is_featured') or '').strip().lower() in ('on', 'true', '1', 'yes')
 
                 # Handle image upload (only if new file provided)
                 if image and image.filename:
@@ -1546,7 +1546,7 @@ def promo_create():
         product_id = request.form.get('product_id', type=int)
         cta_url = request.form.get('cta_url', '').strip()
         display_order = request.form.get('display_order', type=int) or 0
-        is_active = bool(request.form.get('is_active'))
+        is_active = (request.form.get('is_active') or '').strip().lower() in ('on', 'true', '1', 'yes')
         starts_at = request.form.get('starts_at', '').strip()
         ends_at = request.form.get('ends_at', '').strip()
         image = request.files.get('image')
@@ -1637,7 +1637,7 @@ def promo_edit(id):
         product_id = request.form.get('product_id', type=int)
         cta_url = request.form.get('cta_url', '').strip()
         display_order = request.form.get('display_order', type=int) or 0
-        is_active = bool(request.form.get('is_active'))
+        is_active = (request.form.get('is_active') or '').strip().lower() in ('on', 'true', '1', 'yes')
         starts_at = request.form.get('starts_at', '').strip()
         ends_at = request.form.get('ends_at', '').strip()
         image = request.files.get('image')
