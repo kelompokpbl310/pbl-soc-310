@@ -75,7 +75,19 @@
       <span class="ml-3">Diperbarui: {{ review.updated_at.strftime('%d %b %Y %H:%M') }}</span>
       {% endif %}
     </div>
-    <div class="mt-4 flex flex-wrap gap-2 border-t border-maroon/15 pt-4">
+    <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-maroon/15 pt-4">
+      {% if review.rating >= 4 %}
+      <form method="POST" action="{{ url_for('admin.ulasan_toggle_featured', review_id=review.id, q=search, rating=rating_filter, sort=sort, per_page=per_page, page=pagination.page) }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors {% if review.is_featured %}border-[#2f6f4e]/25 bg-[#2f6f4e]/10 text-[#2f6f4e] hover:bg-[#2f6f4e]/20{% else %}border-maroon/25 bg-white text-maroon hover:bg-cream{% endif %}">
+          {% if review.is_featured %}
+            <i class="fa-solid fa-eye-slash text-[11px]" aria-hidden="true"></i>Sembunyikan
+          {% else %}
+            <i class="fa-solid fa-star text-[11px]" aria-hidden="true"></i>Tampil di Beranda
+          {% endif %}
+        </button>
+      </form>
+      {% endif %}
       <form method="POST" action="{{ url_for('admin.ulasan_delete', review_id=review.id) }}?q={{ search }}&rating={{ rating_filter }}&sort={{ sort }}&page={{ pagination.page }}" class="inline" onsubmit="return confirm('Hapus ulasan ini?');">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 shadow-sm transition-all duration-150">

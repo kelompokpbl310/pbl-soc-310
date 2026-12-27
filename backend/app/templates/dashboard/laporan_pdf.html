@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Laporan Transaksi - Catering Batam</title>
+  <title>Laporan Transaksi - {{ site_settings.store_name }}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Julius+Sans+One&family=Salsa&display=swap" rel="stylesheet" />
@@ -240,7 +240,7 @@
   <div class="sheet">
     <header class="header">
       <div class="brand">
-        <div class="logo">Catering Batam</div>
+        <div class="logo">{{ site_settings.store_name }}</div>
         <div class="subtitle">Laporan Transaksi Aqiqah &amp; Catering</div>
       </div>
       <div class="period-box">
@@ -369,7 +369,7 @@
 
     <footer class="footer">
       <span>Dicetak pada {{ printed_at }} WIB</span>
-      <span>Catering Batam — Aqiqah Terpercaya di Batam</span>
+      <span>{{ site_settings.store_name }} — Aqiqah Terpercaya di Batam</span>
     </footer>
   </div>
 

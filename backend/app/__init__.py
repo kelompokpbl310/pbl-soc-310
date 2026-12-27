@@ -238,7 +238,9 @@ def create_app():
             return f'{addr}, {cty}'
 
         from app.auth.forms import LogoutForm
+        from app.settings import get_settings, is_store_open, whatsapp_digits
         logout_form = LogoutForm()
+        site_settings = get_settings()
         return dict(
             rp=rp,
             format_id_date=format_id_date,
@@ -249,6 +251,9 @@ def create_app():
             format_address=format_address,
             pending_count=pending_count,
             logout_form=logout_form,
+            site_settings=site_settings,
+            store_is_open=is_store_open(site_settings),
+            wa_digits=whatsapp_digits(site_settings.get('whatsapp_number', '')),
         )
 
     # CLI command: flask midtrans-sync

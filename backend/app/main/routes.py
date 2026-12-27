@@ -24,7 +24,14 @@ def index():
         if len(paket_pilihan) >= 4:
             break
 
-    return render_template('index.html', paket_pilihan=paket_pilihan)
+    featured_reviews = (
+        Review.query
+        .filter_by(is_featured=True)
+        .order_by(Review.created_at.desc())
+        .all()
+    )
+
+    return render_template('index.html', paket_pilihan=paket_pilihan, featured_reviews=featured_reviews)
 
 
 @bp.route('/produk')

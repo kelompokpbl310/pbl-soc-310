@@ -1809,17 +1809,131 @@ def ulasan():
     )
 
 
-@bp.route('/pengaturan')
+@bp.route('/ulasan/<int:review_id>/toggle-featured', methods=['POST'])
+@login_required
+@admin_required
+def ulasan_toggle_featured(review_id):
+    from app.models import Review
+
+    review = db.session.get(Review, review_id)
+    if not review:
+        flash('Ulasan tidak ditemukan.', 'error')
+    elif review.rating < 4:
+        flash('Hanya ulasan bintang 4 atau 5 yang dapat ditampilkan di Beranda.', 'warning')
+    else:
+        review.is_featured = not bool(review.is_featured)
+        db.session.commit()
+        if review.is_featured:
+            flash('Ulasan ditampilkan di Testimoni Beranda.', 'success')
+        else:
+            flash('Ulasan disembunyikan dari Testimoni Beranda.', 'success')
+
+    return redirect(url_for(
+        'admin.ulasan',
+        q=request.args.get('q', ''),
+        rating=request.args.get('rating', ''),
+        sort=request.args.get('sort', 'newest'),
+        per_page=request.args.get('per_page', 10, type=int),
+        page=request.args.get('page', 1, type=int),
+    ))
+
+
+@bp.route('/pengaturan', methods=['GET', 'POST'])
 @login_required
 @admin_required
 def pengaturan():
-    from app.models import Setting
-    # Get or create settings
-    settings = {}
-    for key in ['store_name', 'whatsapp', 'address', 'hours', 'free_delivery', 'qris_active', 'cod_active']:
-        s = Setting.query.get(key)
-        settings[key] = s.value if s else ''
-    return render_template('dashboard/pengaturan.html', settings=settings)
+    from app.settings import (
+        DEFAULT_SETTINGS,
+        get_settings,
+        set_setting,
+        is_valid_https_url,
+        is_valid_maps_embed_url,
+        is_store_open,
+        get_int_setting,
+    )
+
+    if request.method == 'POST':
+        errors = []
+        updates = {}
+
+        # Text fields
+        text_keys = [
+            'store_name', 'whatsapp_number', 'kitchen_address', 'operating_hours',
+            'store_closed_message', 'delivery_info',
+            'hero_title', 'hero_subtitle', 'footer_description',
+            'about_history', 'about_vision', 'about_mission',
+        ]
+        for key in text_keys:
+            updates[key] = request.form.get(key, '').strip()
+
+        if not updates['store_name']:
+            errors.append('Nama toko wajib diisi.')
+
+        # Checkbox
+        updates['store_is_open'] = '1' if request.form.get('store_is_open') else '0'
+
+        # Non-negative integer rules
+        for int_key, label in [
+            ('min_lead_days', 'Minimal hari pesan (H-n)'),
+            ('min_order_amount', 'Minimal nominal pesanan'),
+        ]:
+            raw = request.form.get(int_key, '').strip()
+            try:
+                val = int(raw) if raw != '' else 0
+                if val < 0:
+                    raise ValueError
+                updates[int_key] = str(val)
+            except ValueError:
+                errors.append(f'{label} harus berupa angka bulat 0 atau lebih.')
+
+        # Google Maps embed URL
+        maps_url = request.form.get('google_maps_embed_url', '').strip()
+        if maps_url and not is_valid_maps_embed_url(maps_url):
+            errors.append(
+                'URL Google Maps embed harus diawali https://www.google.com/maps/embed '
+                'atau https://maps.google.com/maps?...output=embed.'
+            )
+        updates['google_maps_embed_url'] = maps_url
+
+        # Social media URLs
+        for soc_key, soc_label in [
+            ('social_instagram', 'Instagram'),
+            ('social_facebook', 'Facebook'),
+            ('social_youtube', 'YouTube'),
+        ]:
+            soc_url = request.form.get(soc_key, '').strip()
+            if soc_url and not is_valid_https_url(soc_url):
+                errors.append(f'URL {soc_label} harus diawali https://')
+            updates[soc_key] = soc_url
+
+        if errors:
+            for msg in errors:
+                flash(msg, 'error')
+            merged = dict(DEFAULT_SETTINGS)
+            merged.update(get_settings())
+            merged.update(updates)
+            return render_template(
+                'dashboard/pengaturan.html',
+                settings=merged,
+                store_open=is_store_open(merged),
+                min_lead_days=get_int_setting('min_lead_days', 2, merged),
+                min_order_amount=get_int_setting('min_order_amount', 0, merged),
+            )
+
+        for key, val in updates.items():
+            set_setting(key, val)
+        db.session.commit()
+        flash('Pengaturan toko berhasil disimpan.', 'success')
+        return redirect(url_for('admin.pengaturan'))
+
+    settings = get_settings()
+    return render_template(
+        'dashboard/pengaturan.html',
+        settings=settings,
+        store_open=is_store_open(settings),
+        min_lead_days=get_int_setting('min_lead_days', 2, settings),
+        min_order_amount=get_int_setting('min_order_amount', 0, settings),
+    )
 
 
 # --- Promo Banner CRUD ---
