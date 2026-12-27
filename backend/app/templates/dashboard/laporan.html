@@ -114,45 +114,50 @@
 </section>
 
 <!-- Detail Pesanan Table -->
-<section class="mt-6 overflow-hidden rounded-xl border border-maroon/15 bg-white transition-shadow hover:shadow-md">
-  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-maroon/15 bg-paper px-5 py-3">
+<section class="mt-6">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
     <h2 class="font-opsdisplay text-lg font-bold text-maroon-dark">Detail Pesanan (Status: Dibayar, Diproses, Selesai)</h2>
-    <span class="rounded-lg bg-cream px-3 py-1 text-xs font-bold text-maroon-dark">Total: {{ order_count }} pesanan</span>
+    <span class="rounded-lg bg-cream px-3 py-1 text-xs text-maroon-dark">Total: {{ order_count }} pesanan</span>
   </div>
-  <div class="overflow-x-auto">
-    <table class="w-full min-w-[800px] text-left text-sm">
-      <thead>
-        <tr class="border-b border-maroon/15 text-[11px] uppercase tracking-widest text-maroon/60">
-          <th class="px-5 py-3">Kode Pesanan</th>
-          <th class="px-3 py-3">Pelanggan</th>
-          <th class="px-3 py-3">Tgl Pesan</th>
-          <th class="px-3 py-3">Metode Bayar</th>
-          <th class="px-3 py-3">Status</th>
-          <th class="px-5 py-3 text-right">Total</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-maroon/10">
+  <div class="overflow-hidden rounded-xl border border-maroon/15 bg-white shadow-sm transition-shadow hover:shadow-md">
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[800px] text-left text-sm">
+        <thead class="allow-bold bg-maroon mendung text-white">
+          <tr class="border-b-2 border-gold text-xs font-bold uppercase tracking-wider text-white/95">
+            <th class="whitespace-nowrap px-4 py-3.5">Kode Pesanan</th>
+            <th class="whitespace-nowrap px-3 py-3.5">Pelanggan</th>
+            <th class="whitespace-nowrap px-3 py-3.5">Tgl Pesan</th>
+            <th class="whitespace-nowrap px-3 py-3.5">Metode Bayar</th>
+            <th class="whitespace-nowrap px-3 py-3.5">Status</th>
+            <th class="whitespace-nowrap px-4 py-3.5 text-right">Total</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-maroon/10 bg-white">
         {% for order in orders %}
         <tr class="hover:bg-cream/50 transition-colors">
-          <td class="px-5 py-3 font-extrabold text-maroon">{{ order.order_code }}</td>
+          <td class="whitespace-nowrap px-5 py-3 text-maroon">{{ order.order_code }}</td>
           <td class="px-3 py-3">
             <p class="font-semibold text-ink">{{ order.user.fullname }}</p>
             <p class="text-xs text-ink/60">{{ order.user.email }}</p>
           </td>
-          <td class="px-3 py-3">{{ order.created_at.strftime('%d %b %Y %H:%M') }}</td>
-          <td class="px-3 py-3">
-            <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold {% if order.midtrans_payment_type %}bg-purple-100 text-purple-700{% elif order.payment_method == 'transfer' %}bg-blue-100 text-blue-700{% else %}bg-amber-100 text-amber-700{% endif %}">
-              {% if order.midtrans_payment_type %}<i class="fa-solid fa-credit-card"></i>{% elif order.payment_method == 'transfer' %}<i class="fa-solid fa-university"></i>{% else %}<i class="fa-solid fa-money-bill-wave"></i>{% endif %}
-              {{ (order.midtrans_payment_type or order.payment_method)|capitalize }}
+          <td class="whitespace-nowrap px-3 py-3 text-ink/70">{{ format_id_datetime(order.created_at) }}</td>
+          <td class="whitespace-nowrap px-3 py-3">
+            {% set pay_key = (order.midtrans_payment_type or order.payment_method or '')|lower %}
+            <span class="inline-flex items-center gap-1 rounded-full border border-ink/10 bg-cream/60 px-2.5 py-0.5 text-xs text-ink">
+              {% if pay_key in ('transfer', 'bank_transfer') %}<i class="fa-solid fa-university text-maroon/70"></i>{% elif pay_key == 'qris' %}<i class="fa-solid fa-qrcode text-maroon/70"></i>{% elif order.midtrans_payment_type or pay_key == 'midtrans' %}<i class="fa-solid fa-credit-card text-maroon/70"></i>{% else %}<i class="fa-solid fa-money-bill-wave text-maroon/70"></i>{% endif %}
+              {{ format_payment_method(order.midtrans_payment_type or order.payment_method) }}
             </span>
           </td>
-          <td class="px-3 py-3">
+          <td class="whitespace-nowrap px-3 py-3">
             {% set status_colors = {
-              'paid': 'bg-indigo-100 text-indigo-700',
-              'processing': 'bg-violet-100 text-violet-700',
-              'delivered': 'bg-emerald-100 text-emerald-700',
+              'pending_payment': 'bg-cream/60 text-ink/70 border border-ink/15',
+              'waiting_verification': 'bg-cream text-maroon border border-maroon/25',
+              'paid': 'bg-gold/15 text-amber-800 border border-gold/40',
+              'processing': 'bg-gold/15 text-amber-800 border border-gold/40',
+              'delivered': 'bg-[#2f6f4e]/10 text-[#2f6f4e] border border-[#2f6f4e]/25',
+              'cancelled': 'bg-ink/10 text-ink/70 border border-ink/15',
             } %}
-            <span class="rounded-full px-3 py-1 text-xs font-bold {{ status_colors.get(order.status, 'bg-stone-200 text-stone-600') }}">
+            <span class="inline-flex items-center rounded-full px-3 py-1 text-xs {{ status_colors.get(order.status, 'bg-ink/10 text-ink/70 border border-ink/15') }}">
               {{ order.status_label }}
             </span>
           </td>
@@ -165,6 +170,7 @@
         {% endfor %}
       </tbody>
     </table>
+  </div>
   </div>
 </section>
 {% endblock %}

@@ -64,103 +64,103 @@
 </section>
 
 <!-- Orders Table -->
-<section class="rounded-xl border border-maroon/15 bg-paper bg-[#FFFDF4] shadow-sm transition-shadow hover:shadow-md">
-  <div class="flex items-center justify-between p-4 border-b border-maroon/10 bg-cream/50">
-    <span class="w-1.5 shrink-0 bg-maroon rounded-tl-xl" aria-hidden="true"></span>
-    <h2 class="sr-only">Daftar pesanan</h2>
-  </div>
-  <div class="min-w-0 flex-1">
-    <div class="overflow-x-auto">
-      <table class="w-full min-w-[820px] text-left text-sm tabular-nums">
-        <thead>
-          <tr class="border-b border-maroon/10 text-xs uppercase tracking-wide text-maroon/60">
-            <th class="px-5 py-3">Kode Pesanan</th>
-            <th class="px-3 py-3">Pelanggan</th>
-            <th class="hidden px-3 py-3 md:table-cell">Tgl Pesan</th>
-            <th class="hidden px-3 py-3 lg:table-cell">Tgl Acara</th>
-            <th class="px-3 py-3">Metode Bayar</th>
-            <th class="px-3 py-3">Total</th>
-            <th class="px-3 py-3">Status</th>
-            <th class="px-5 py-3 text-right">Aksi</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-maroon/10">
-          {% for order in orders %}
-          <tr class="hover:bg-cream/50 transition-colors">
-            <td class="px-5 py-3 font-extrabold text-maroon">{{ order.order_code }}</td>
-            <td class="px-3 py-3">
-              <p class="font-semibold text-ink">{{ order.user.fullname }}</p>
-              <p class="text-xs text-ink/60">{{ order.user.email }}</p>
-            </td>
-            <td class="hidden px-3 py-3 text-ink/60 md:table-cell">{{ order.created_at.strftime('%d %b %Y') }}</td>
-            <td class="hidden px-3 py-3 lg:table-cell">{{ order.delivery_date.strftime('%d %b %Y') }}</td>
-            <td class="px-3 py-3">
-              <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold {% if order.midtrans_payment_type %}bg-purple-100 text-purple-700{% elif order.payment_method == 'transfer' %}bg-blue-100 text-blue-700{% else %}bg-amber-100 text-amber-700{% endif %}">
-                {% if order.midtrans_payment_type %}<i class="fa-solid fa-credit-card"></i>{% elif order.payment_method == 'transfer' %}<i class="fa-solid fa-university"></i>{% else %}<i class="fa-solid fa-money-bill-wave"></i>{% endif %}
-                {{ (order.midtrans_payment_type or order.payment_method)|capitalize }}
-              </span>
-            </td>
-            <td class="whitespace-nowrap px-3 py-3 font-bold">Rp {{ "{:,.0f}".format(order.total_price).replace(',', '.') }}</td>
-            <td class="px-3 py-3">
-              {% set status_colors = {
-                'pending_payment': 'bg-gold/20 text-amber-800',
-                'waiting_verification': 'bg-blue-100 text-blue-700',
-                'paid': 'bg-indigo-100 text-indigo-700',
-                'processing': 'bg-violet-100 text-violet-700',
-                'delivered': 'bg-emerald-100 text-emerald-700',
-                'cancelled': 'bg-stone-200 text-stone-600',
-              } %}
-              <span class="rounded-full px-3 py-1 text-xs font-bold {{ status_colors.get(order.status, 'bg-stone-200 text-stone-600') }}">
-                {{ order.status_label }}
-              </span>
-            </td>
-            <td class="px-5 py-3">
-              <div class="flex justify-end gap-2">
-                <a href="{{ url_for('admin.pesanan_detail', order_code=order.order_code) }}" class="rounded-md bg-maroon px-3 py-1.5 text-xs font-bold text-white hover:bg-maroon-dark transition-colors">
-                  Detail
-                </a>
-              </div>
-            </td>
-          </tr>
-          {% else %}
-          <tr>
-            <td class="px-6 py-8 text-center text-sm text-ink/60" colspan="8">Tidak ada pesanan dengan filter ini.</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Pagination -->
-    {% if pagination.pages > 1 %}
-    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-maroon/15 px-5 py-3 text-xs text-ink/60">
-      <p>Menampilkan {{ ((pagination.page - 1) * pagination.per_page) + 1 }} - {{ [pagination.page * pagination.per_page, pagination.total] | min }} dari {{ pagination.total }} pesanan</p>
-      <div class="flex gap-1">
-        {% if pagination.has_prev %}
-        <a href="{{ url_for('admin.pesanan', page=pagination.prev_num, q=search, status=status_filter, date_from=date_from, date_to=date_to) }}" class="rounded-lg border border-maroon/25 bg-white px-3 py-1.5 text-xs font-bold text-maroon hover:bg-cream transition-colors">
-          <i class="fa-solid fa-chevron-left"></i>
-        </a>
-        {% endif %}
-        {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
-          {% if p %}
-            {% if p == pagination.page %}
-            <span class="rounded-lg bg-maroon px-3 py-1.5 text-xs font-bold text-white">{{ p }}</span>
-            {% else %}
-            <a href="{{ url_for('admin.pesanan', page=p, q=search, status=status_filter, date_from=date_from, date_to=date_to) }}" class="rounded-lg border border-maroon/25 bg-white px-3 py-1.5 text-xs font-bold text-maroon hover:bg-cream transition-colors">{{ p }}</a>
-            {% endif %}
-          {% else %}
-          <span class="px-2 text-ink/40">…</span>
-          {% endif %}
+<section class="overflow-hidden rounded-xl border border-maroon/15 bg-white shadow-sm transition-shadow hover:shadow-md">
+  <h2 class="sr-only">Daftar pesanan</h2>
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-sm tabular-nums">
+      <thead class="allow-bold bg-maroon mendung text-white">
+        <tr class="border-b-2 border-gold text-xs font-bold uppercase tracking-wider text-white/95">
+          <th class="whitespace-nowrap px-3 py-3">Kode Pesanan</th>
+          <th class="whitespace-nowrap px-3 py-3">Pelanggan</th>
+          <th class="hidden whitespace-nowrap px-3 py-3 md:table-cell">Tgl Pesan</th>
+          <th class="hidden whitespace-nowrap px-3 py-3 lg:table-cell">Tgl Acara</th>
+          <th class="whitespace-nowrap px-3 py-3">Metode Bayar</th>
+          <th class="whitespace-nowrap px-3 py-3">Total</th>
+          <th class="whitespace-nowrap px-3 py-3">Status</th>
+          <th class="whitespace-nowrap px-3 py-3 text-right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-maroon/10 bg-white">
+        {% for order in orders %}
+        <tr class="hover:bg-cream/30 transition-colors">
+          <td class="whitespace-nowrap px-3 py-3 text-maroon">{{ order.order_code }}</td>
+          <td class="max-w-[190px] px-3 py-3">
+            <p class="truncate font-semibold text-ink" title="{{ order.user.fullname }}">{{ order.user.fullname }}</p>
+            <p class="truncate text-xs text-ink/60" title="{{ order.user.email }}">{{ order.user.email }}</p>
+          </td>
+          <td class="hidden whitespace-nowrap px-3 py-3 text-ink/60 md:table-cell">{{ format_id_date_short(order.created_at) }}</td>
+          <td class="hidden whitespace-nowrap px-3 py-3 lg:table-cell">{{ format_id_date_short(order.delivery_date) }}</td>
+          <td class="whitespace-nowrap px-3 py-3">
+            {% set pay_key = (order.midtrans_payment_type or order.payment_method or '')|lower %}
+            <span class="inline-flex items-center gap-1 rounded-full border border-ink/10 bg-cream/60 px-2.5 py-0.5 text-xs text-ink">
+              {% if pay_key in ('transfer', 'bank_transfer') %}<i class="fa-solid fa-university text-maroon/70"></i>{% elif pay_key == 'qris' %}<i class="fa-solid fa-qrcode text-maroon/70"></i>{% elif order.midtrans_payment_type or pay_key == 'midtrans' %}<i class="fa-solid fa-credit-card text-maroon/70"></i>{% else %}<i class="fa-solid fa-money-bill-wave text-maroon/70"></i>{% endif %}
+              {{ format_payment_method(order.midtrans_payment_type or order.payment_method) }}
+            </span>
+          </td>
+          <td class="whitespace-nowrap px-3 py-3 text-ink">Rp {{ "{:,.0f}".format(order.total_price).replace(',', '.') }}</td>
+          <td class="whitespace-nowrap px-3 py-3">
+            {% set status_colors = {
+              'pending_payment': 'bg-cream/60 text-ink/70 border border-ink/15',
+              'waiting_verification': 'bg-cream text-maroon border border-maroon/25',
+              'paid': 'bg-gold/15 text-amber-800 border border-gold/40',
+              'processing': 'bg-gold/15 text-amber-800 border border-gold/40',
+              'delivered': 'bg-[#2f6f4e]/10 text-[#2f6f4e] border border-[#2f6f4e]/25',
+              'cancelled': 'bg-ink/10 text-ink/70 border border-ink/15',
+            } %}
+            {% set short_status_labels = {
+              'pending_payment': 'Belum Bayar',
+              'waiting_verification': 'Verifikasi',
+            } %}
+            <span title="{{ order.status_label }}" class="inline-flex items-center whitespace-nowrap rounded-full px-3 py-1 text-xs {{ status_colors.get(order.status, 'bg-ink/10 text-ink/70 border border-ink/15') }}">
+              {{ short_status_labels.get(order.status, order.status_label) }}
+            </span>
+          </td>
+          <td class="whitespace-nowrap px-3 py-3">
+            <div class="flex justify-end gap-2">
+              <a href="{{ url_for('admin.pesanan_detail', order_code=order.order_code) }}" class="rounded-md bg-maroon px-3 py-1.5 text-xs text-white hover:bg-maroon-dark transition-colors">
+                Detail
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td class="px-6 py-8 text-center text-sm text-ink/60" colspan="8">Tidak ada pesanan dengan filter ini.</td>
+        </tr>
         {% endfor %}
-        {% if pagination.has_next %}
-        <a href="{{ url_for('admin.pesanan', page=pagination.next_num, q=search, status=status_filter, date_from=date_from, date_to=date_to) }}" class="rounded-lg border border-maroon/25 bg-white px-3 py-1.5 text-xs font-bold text-maroon hover:bg-cream transition-colors">
-          <i class="fa-solid fa-chevron-right"></i>
-        </a>
-        {% endif %}
-      </div>
-    </div>
-    {% endif %}
+      </tbody>
+    </table>
   </div>
+
+  <!-- Pagination -->
+  {% if pagination.pages > 1 %}
+  <div class="flex flex-wrap items-center justify-between gap-2 border-t border-maroon/15 bg-paper px-4 py-3 text-xs text-ink/60">
+    <p>Menampilkan {{ ((pagination.page - 1) * pagination.per_page) + 1 }} - {{ [pagination.page * pagination.per_page, pagination.total] | min }} dari {{ pagination.total }} pesanan</p>
+    <div class="flex gap-1">
+      {% if pagination.has_prev %}
+      <a href="{{ url_for('admin.pesanan', page=pagination.prev_num, q=search, status=status_filter, date_from=date_from, date_to=date_to) }}" class="rounded-lg border border-maroon/25 bg-white px-3 py-1.5 text-xs text-maroon hover:bg-cream transition-colors">
+        <i class="fa-solid fa-chevron-left"></i>
+      </a>
+      {% endif %}
+      {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+        {% if p %}
+          {% if p == pagination.page %}
+          <span class="rounded-lg bg-maroon px-3 py-1.5 text-xs text-white">{{ p }}</span>
+          {% else %}
+          <a href="{{ url_for('admin.pesanan', page=p, q=search, status=status_filter, date_from=date_from, date_to=date_to) }}" class="rounded-lg border border-maroon/25 bg-white px-3 py-1.5 text-xs text-maroon hover:bg-cream transition-colors">{{ p }}</a>
+          {% endif %}
+        {% else %}
+        <span class="px-2 text-ink/40">…</span>
+        {% endif %}
+      {% endfor %}
+      {% if pagination.has_next %}
+      <a href="{{ url_for('admin.pesanan', page=pagination.next_num, q=search, status=status_filter, date_from=date_from, date_to=date_to) }}" class="rounded-lg border border-maroon/25 bg-white px-3 py-1.5 text-xs text-maroon hover:bg-cream transition-colors">
+        <i class="fa-solid fa-chevron-right"></i>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
 </section>
 
 {% endblock %}

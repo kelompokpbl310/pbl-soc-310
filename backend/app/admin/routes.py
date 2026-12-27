@@ -226,6 +226,85 @@ def dashboard():
     else:
         wow_change = 100 if week_revenue > 0 else 0
 
+    # Daily sales for the past 7 days (real DB data)
+    import math
+    ID_DAYS_SHORT = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
+    ID_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+
+    def _nice_ceil(val):
+        if val <= 0:
+            return 1_000_000
+        exp = 10 ** int(math.floor(math.log10(val)))
+        frac = val / exp
+        if frac <= 1:
+            nice = 1
+        elif frac <= 2:
+            nice = 2
+        elif frac <= 2.5:
+            nice = 2.5
+        elif frac <= 5:
+            nice = 5
+        else:
+            nice = 10
+        return int(round(nice * exp))
+
+    def _format_compact_rp(val, strip_zero=False):
+        if val <= 0:
+            return '0'
+        if val >= 1_000_000:
+            num = f'{val / 1_000_000:.1f}'.replace('.', ',')
+            if strip_zero and num.endswith(',0'):
+                num = num[:-2]
+            return f'{num} jt'
+        if val >= 1_000:
+            num = f'{val / 1_000:.0f}'
+            return f'{num} rb'
+        return str(int(val))
+
+    chart_start = today - timedelta(days=6)
+    daily_rows = db.session.query(
+        func.date(Order.created_at).label('order_day'),
+        func.sum(Order.total_price).label('total'),
+        func.count(Order.id).label('order_count'),
+    ).filter(
+        func.date(Order.created_at) >= chart_start,
+        Order.status.in_([Order.STATUS_PAID, Order.STATUS_PROCESSING, Order.STATUS_DELIVERED]),
+    ).group_by(func.date(Order.created_at)).all()
+    daily_map = {
+        str(row.order_day): (float(row.total or 0), int(row.order_count or 0))
+        for row in daily_rows
+    }
+
+    daily_sales = []
+    for i in range(7):
+        d = chart_start + timedelta(days=i)
+        rev, count = daily_map.get(d.isoformat(), (0.0, 0))
+        rev_int = int(round(rev))
+        day_short = ID_DAYS_SHORT[d.weekday()]
+        daily_sales.append({
+            'day': day_short,
+            'full_date': f'{day_short}, {d.day} {ID_MONTHS_SHORT[d.month - 1]} {d.year}',
+            'revenue': rev_int,
+            'revenue_label': 'Rp ' + f'{rev_int:,}'.replace(',', '.'),
+            'short_label': _format_compact_rp(rev_int) if rev_int > 0 else '',
+            'count': count,
+        })
+    max_daily_revenue = max((item['revenue'] for item in daily_sales), default=0)
+    chart_y_max = _nice_ceil(max_daily_revenue)
+    for item in daily_sales:
+        if item['revenue'] > 0:
+            item['pct'] = max(2, round((item['revenue'] / chart_y_max) * 100, 1))
+        else:
+            item['pct'] = 0
+
+    chart_y_max_label = _format_compact_rp(chart_y_max, strip_zero=True)
+    chart_y_mid_label = _format_compact_rp(chart_y_max / 2, strip_zero=True)
+
+    # Store/kitchen name from settings (if configured)
+    from app.models import Setting
+    store_setting = Setting.query.get('store_name')
+    store_name = (store_setting.value.strip() if store_setting and store_setting.value else '') or 'Catering Batam'
+
     return render_template('dashboard/ringkasan.html',
         waiting_verification_count=waiting_verification_count,
         processing_count=processing_count,
@@ -238,6 +317,10 @@ def dashboard():
         recent_orders=recent_orders,
         best_products=best_products,
         today_date=today_str,
+        daily_sales=daily_sales,
+        chart_y_max_label=chart_y_max_label,
+        chart_y_mid_label=chart_y_mid_label,
+        store_name=store_name,
     )
 
 

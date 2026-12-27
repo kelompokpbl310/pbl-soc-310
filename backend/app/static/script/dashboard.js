@@ -53,10 +53,12 @@ document.addEventListener("DOMContentLoaded", () => {
       gridBtn.classList.toggle('text-white', isGrid);
       gridBtn.classList.toggle('bg-white', !isGrid);
       gridBtn.classList.toggle('text-maroon', !isGrid);
+      gridBtn.classList.toggle('hover:bg-cream/60', !isGrid);
       listBtn.classList.toggle('bg-maroon', !isGrid);
       listBtn.classList.toggle('text-white', !isGrid);
       listBtn.classList.toggle('bg-white', isGrid);
       listBtn.classList.toggle('text-maroon', isGrid);
+      listBtn.classList.toggle('hover:bg-cream/60', isGrid);
       gridBtn.setAttribute('aria-pressed', isGrid ? 'true' : 'false');
       listBtn.setAttribute('aria-pressed', isGrid ? 'false' : 'true');
     };
@@ -77,6 +79,62 @@ document.addEventListener("DOMContentLoaded", () => {
     listBtn.addEventListener('click', () => {
       setView('list');
       try { localStorage.setItem('admin_product_view', 'list'); } catch (e) {}
+    });
+  }
+
+  // Penjualan 7 hari chart hover/focus tooltip
+  const salesTooltip = document.getElementById('sales-tooltip');
+  const salesTipDate = document.getElementById('sales-tip-date');
+  const salesTipValue = document.getElementById('sales-tip-value');
+  const salesTipCount = document.getElementById('sales-tip-count');
+  const salesBars = document.querySelectorAll('[data-sales-bar]');
+
+  if (salesTooltip && salesTipDate && salesTipValue && salesTipCount && salesBars.length) {
+    const positionTooltip = (x, y) => {
+      const margin = 12;
+      const rect = salesTooltip.getBoundingClientRect();
+      let left = x + margin;
+      let top = y - rect.height - margin;
+      if (left + rect.width > window.innerWidth - margin) {
+        left = x - rect.width - margin;
+      }
+      if (left < margin) {
+        left = margin;
+      }
+      if (top < margin) {
+        top = y + margin;
+      }
+      if (top + rect.height > window.innerHeight - margin) {
+        top = window.innerHeight - rect.height - margin;
+      }
+      salesTooltip.style.left = `${left}px`;
+      salesTooltip.style.top = `${top}px`;
+    };
+
+    const showSalesTooltip = (bar, x, y) => {
+      const count = bar.dataset.count || '0';
+      salesTipDate.textContent = bar.dataset.date || '';
+      salesTipValue.textContent = bar.dataset.value || 'Rp 0';
+      salesTipCount.textContent = `${count} pesanan`;
+      salesTooltip.classList.remove('opacity-0');
+      salesTooltip.classList.add('opacity-100');
+      positionTooltip(x, y);
+    };
+
+    const hideSalesTooltip = () => {
+      salesTooltip.classList.remove('opacity-100');
+      salesTooltip.classList.add('opacity-0');
+    };
+
+    salesBars.forEach((bar) => {
+      bar.addEventListener('mouseenter', (e) => showSalesTooltip(bar, e.clientX, e.clientY));
+      bar.addEventListener('mousemove', (e) => positionTooltip(e.clientX, e.clientY));
+      bar.addEventListener('mouseleave', hideSalesTooltip);
+      bar.addEventListener('focus', () => {
+        const rect = bar.getBoundingClientRect();
+        showSalesTooltip(bar, rect.left + rect.width / 2, rect.top);
+      });
+      bar.addEventListener('blur', hideSalesTooltip);
     });
   }
 });
