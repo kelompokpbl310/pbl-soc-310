@@ -4,14 +4,33 @@
 {% block eyebrow %}Promo{% endblock %}
 {% block heading %}Banner Promo{% endblock %}
 {% block content %}
-<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-  <div>
-    <p class="text-sm text-maroon/70">Kelola banner promo yang tampil di halaman produk.</p>
-  </div>
-  <a href="{{ url_for('admin.promo_create') }}" class="inline-flex shrink-0 items-center gap-2 rounded-lg bg-maroon px-5 py-2.5 text-xs text-white shadow hover:bg-maroon-dark transition-colors">
+<div class="mb-4 flex flex-wrap items-center gap-2">
+  <form method="GET" action="{{ url_for('admin.promo_list') }}" class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+    <label class="flex min-w-[200px] flex-1 items-center gap-2 rounded-lg border border-maroon/15 bg-white px-4 py-2 text-sm sm:max-w-sm transition-all duration-150 focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/40">
+      <span aria-hidden="true" class="text-maroon/60"><i class="fa-solid fa-magnifying-glass"></i></span>
+      <input type="search" name="q" value="{{ search }}" placeholder="Cari judul / subjudul / badge…" class="w-full bg-transparent outline-none placeholder:text-ink/40" />
+    </label>
+    <button type="submit" class="shrink-0 rounded-lg bg-maroon px-4 py-2 text-xs text-white hover:bg-maroon-dark transition-colors">
+      <i class="fa-solid fa-search mr-1"></i>Cari
+    </button>
+    <select name="per_page" aria-label="Jumlah per halaman" onchange="this.form.submit()" class="shrink-0 rounded-lg border border-maroon/15 bg-white px-3 py-2 text-xs text-maroon focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/40">
+      {% for opt in [10, 20, 50, 100] %}
+      <option value="{{ opt }}" {% if per_page == opt %}selected{% endif %}>{{ opt }} / hal</option>
+      {% endfor %}
+    </select>
+    {% if search %}
+    <a href="{{ url_for('admin.promo_list', per_page=per_page) }}" class="shrink-0 rounded-lg border border-maroon/25 bg-white px-3 py-2 text-xs text-maroon hover:bg-cream transition-colors">
+      <i class="fa-solid fa-xmark mr-1"></i>Bersihkan
+    </a>
+    {% endif %}
+  </form>
+  <a href="{{ url_for('admin.promo_create') }}" class="inline-flex shrink-0 items-center gap-2 rounded-lg bg-maroon px-5 py-2 text-xs text-white shadow hover:bg-maroon-dark transition-colors">
     <i class="fa-solid fa-plus"></i> Tambah Banner
   </a>
 </div>
+{% if pagination.total > 0 %}
+<p class="mb-3 text-xs text-ink/60">Menampilkan {{ ((pagination.page - 1) * pagination.per_page) + 1 }}-{{ [pagination.page * pagination.per_page, pagination.total] | min }} dari {{ pagination.total }} banner</p>
+{% endif %}
 
 {% if banners %}
 <div class="overflow-hidden rounded-xl border border-maroon/15 bg-white shadow-sm transition-shadow hover:shadow-md">
@@ -84,6 +103,35 @@
       </tbody>
     </table>
   </div>
+
+  {% if pagination.pages > 1 %}
+  <div class="flex flex-wrap items-center justify-between gap-2 border-t border-maroon/15 bg-paper px-4 py-3 text-xs text-ink/60">
+    <p>Halaman {{ pagination.page }} dari {{ pagination.pages }} ({{ pagination.total }} banner)</p>
+    <div class="flex gap-1">
+      {% if pagination.has_prev %}
+      <a href="{{ url_for('admin.promo_list', page=pagination.prev_num, q=search, per_page=per_page) }}" class="rounded-lg border border-maroon/25 bg-white px-3 py-1.5 text-xs text-maroon hover:bg-cream transition-colors">
+        <i class="fa-solid fa-chevron-left"></i>
+      </a>
+      {% endif %}
+      {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+        {% if p %}
+          {% if p == pagination.page %}
+          <span class="rounded-lg bg-maroon px-3 py-1.5 text-xs text-white">{{ p }}</span>
+          {% else %}
+          <a href="{{ url_for('admin.promo_list', page=p, q=search, per_page=per_page) }}" class="rounded-lg border border-maroon/25 bg-white px-3 py-1.5 text-xs text-maroon hover:bg-cream transition-colors">{{ p }}</a>
+          {% endif %}
+        {% else %}
+        <span class="px-2 text-ink/40">…</span>
+        {% endif %}
+      {% endfor %}
+      {% if pagination.has_next %}
+      <a href="{{ url_for('admin.promo_list', page=pagination.next_num, q=search, per_page=per_page) }}" class="rounded-lg border border-maroon/25 bg-white px-3 py-1.5 text-xs text-maroon hover:bg-cream transition-colors">
+        <i class="fa-solid fa-chevron-right"></i>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
 </div>
 {% else %}
 <div class="rounded-2xl border-2 border-dashed border-maroon/20 bg-maroon/5 p-12 text-center">

@@ -334,7 +334,9 @@ def pesanan():
 
     # Query parameters
     page = request.args.get('page', 1, type=int)
-    per_page = 20
+    per_page = request.args.get('per_page', 10, type=int)
+    if per_page not in (10, 20, 50, 100):
+        per_page = 10
     status_filter = request.args.get('status', '').strip()
     search = request.args.get('q', '').strip()
     date_from = request.args.get('date_from', '').strip()
@@ -415,6 +417,7 @@ def pesanan():
     return render_template('dashboard/pesanan.html',
         orders=orders,
         pagination=pagination,
+        per_page=per_page,
         status_filter=status_filter,
         search=search,
         date_from=date_from,
@@ -699,8 +702,30 @@ def produk():
 @login_required
 @admin_required
 def kategori():
-    categories = Category.query.order_by(Category.name).all()
-    return render_template('dashboard/kategori.html', categories=categories)
+    from sqlalchemy import or_
+    page = request.args.get('page', 1, type=int)
+    per_page = request.args.get('per_page', 10, type=int)
+    if per_page not in (10, 20, 50, 100):
+        per_page = 10
+    search = request.args.get('q', '').strip()
+
+    query = Category.query
+    if search:
+        query = query.filter(
+            or_(
+                Category.name.ilike(f'%{search}%'),
+                Category.slug.ilike(f'%{search}%'),
+                Category.description.ilike(f'%{search}%'),
+            )
+        )
+    pagination = query.order_by(Category.name).paginate(page=page, per_page=per_page, error_out=False)
+    categories = pagination.items
+    return render_template('dashboard/kategori.html',
+        categories=categories,
+        pagination=pagination,
+        search=search,
+        per_page=per_page,
+    )
 
 
 @bp.route('/kategori/create', methods=['GET', 'POST'])
@@ -929,7 +954,9 @@ def pelanggan():
 
     # Query parameters
     page = request.args.get('page', 1, type=int)
-    per_page = 20
+    per_page = request.args.get('per_page', 10, type=int)
+    if per_page not in (10, 20, 50, 100):
+        per_page = 10
     role_filter = request.args.get('role', '').strip()
     status_filter = request.args.get('status', '').strip()
     search = request.args.get('q', '').strip()
@@ -984,6 +1011,7 @@ def pelanggan():
     return render_template('dashboard/pelanggan.html',
         users=users,
         pagination=pagination,
+        per_page=per_page,
         role_filter=role_filter,
         status_filter=status_filter,
         search=search,
@@ -1523,7 +1551,9 @@ def ulasan():
 
     # Query parameters
     page = request.args.get('page', 1, type=int)
-    per_page = 20
+    per_page = request.args.get('per_page', 10, type=int)
+    if per_page not in (10, 20, 50, 100):
+        per_page = 10
     search = request.args.get('q', '').strip()
     rating_filter = request.args.get('rating', '').strip()
     sort = request.args.get('sort', 'newest').strip()
@@ -1582,6 +1612,7 @@ def ulasan():
     return render_template('dashboard/ulasan.html',
         reviews=reviews,
         pagination=pagination,
+        per_page=per_page,
         search=search,
         rating_filter=rating_filter,
         sort=sort,
@@ -1610,8 +1641,32 @@ def pengaturan():
 @login_required
 @admin_required
 def promo_list():
-    banners = PromoBanner.query.order_by(PromoBanner.display_order, PromoBanner.id).all()
-    return render_template('dashboard/promo_list.html', banners=banners)
+    from sqlalchemy import or_
+    page = request.args.get('page', 1, type=int)
+    per_page = request.args.get('per_page', 10, type=int)
+    if per_page not in (10, 20, 50, 100):
+        per_page = 10
+    search = request.args.get('q', '').strip()
+
+    query = PromoBanner.query
+    if search:
+        query = query.filter(
+            or_(
+                PromoBanner.headline.ilike(f'%{search}%'),
+                PromoBanner.subtitle.ilike(f'%{search}%'),
+                PromoBanner.badge.ilike(f'%{search}%'),
+            )
+        )
+    pagination = query.order_by(PromoBanner.display_order, PromoBanner.id).paginate(
+        page=page, per_page=per_page, error_out=False
+    )
+    banners = pagination.items
+    return render_template('dashboard/promo_list.html',
+        banners=banners,
+        pagination=pagination,
+        search=search,
+        per_page=per_page,
+    )
 
 
 @bp.route('/promo/create', methods=['GET', 'POST'])

@@ -27,46 +27,44 @@
 </section>
 
 <!-- Toolbar -->
-<div class="mt-4 flex flex-wrap items-center gap-2">
-  <form method="GET" class="flex items-center gap-2 flex-1 min-w-0">
-    <label class="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-maroon/15 bg-white px-4 py-2 text-sm sm:max-w-xs transition-all duration-150 focus-within:ring-2 focus-within:ring-gold/40 focus-within:border-gold">
-      <span aria-hidden="true" class="text-maroon/60"><i class="fa-solid fa-magnifying-glass"></i></span>
-      <input type="search" name="q" value="{{ search }}" placeholder="Cari nama / username / email…" class="w-full bg-transparent outline-none placeholder:text-ink/40" />
-    </label>
-    <button type="submit" class="rounded-lg bg-maroon px-4 py-2 text-xs font-bold text-white hover:bg-maroon-dark shadow-sm transition-all duration-150 hidden sm:inline-flex">
-      <i class="fa-solid fa-search mr-1"></i>Cari
-    </button>
-  </form>
+<form method="GET" action="{{ url_for('admin.pelanggan') }}" class="mt-4 flex flex-wrap items-center gap-2">
+  <label class="flex min-w-[200px] flex-1 items-center gap-2 rounded-lg border border-maroon/15 bg-white px-4 py-2 text-sm sm:max-w-xs transition-all duration-150 focus-within:ring-2 focus-within:ring-gold/40 focus-within:border-gold">
+    <span aria-hidden="true" class="text-maroon/60"><i class="fa-solid fa-magnifying-glass"></i></span>
+    <input type="search" name="q" value="{{ search }}" placeholder="Cari nama / username / email…" class="w-full bg-transparent outline-none placeholder:text-ink/40" />
+  </label>
+  <button type="submit" class="shrink-0 rounded-lg bg-maroon px-4 py-2 text-xs text-white hover:bg-maroon-dark shadow-sm transition-all duration-150">
+    <i class="fa-solid fa-search mr-1"></i>Cari
+  </button>
 
   <div class="flex flex-wrap items-center gap-2 ml-auto">
     <!-- Role Filter -->
-    <select name="role" id="role-filter" class="rounded-lg border border-maroon/15 bg-white px-4 py-2 text-xs font-bold text-maroon focus:outline-none focus:ring-2 focus:ring-gold/40 focus:border-gold" onchange="updateFilters()">
+    <select name="role" aria-label="Filter peran" class="rounded-lg border border-maroon/15 bg-white px-3 py-2 text-xs text-maroon focus:outline-none focus:ring-2 focus:ring-gold/40 focus:border-gold" onchange="this.form.submit()">
       <option value="">Semua Peran</option>
       <option value="customer" {% if role_filter == 'customer' %}selected{% endif %}>Pelanggan</option>
       <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Admin</option>
     </select>
 
     <!-- Status Filter -->
-    <select name="status" id="status-filter" class="rounded-lg border border-maroon/15 bg-white px-4 py-2 text-xs font-bold text-maroon focus:outline-none focus:ring-2 focus:ring-gold/40 focus:border-gold" onchange="updateFilters()">
+    <select name="status" aria-label="Filter status" class="rounded-lg border border-maroon/15 bg-white px-3 py-2 text-xs text-maroon focus:outline-none focus:ring-2 focus:ring-gold/40 focus:border-gold" onchange="this.form.submit()">
       <option value="">Semua Status</option>
       <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Aktif</option>
       <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Nonaktif</option>
     </select>
 
+    <!-- Per page -->
+    <select name="per_page" aria-label="Jumlah per halaman" class="rounded-lg border border-maroon/15 bg-white px-3 py-2 text-xs text-maroon focus:outline-none focus:ring-2 focus:ring-gold/40 focus:border-gold" onchange="this.form.submit()">
+      {% for opt in [10, 20, 50, 100] %}
+      <option value="{{ opt }}" {% if per_page == opt %}selected{% endif %}>{{ opt }} / hal</option>
+      {% endfor %}
+    </select>
+
     <!-- Clear filters -->
     {% if role_filter or status_filter or search %}
-    <a href="{{ url_for('admin.pelanggan') }}" class="rounded-lg border border-maroon/25 bg-white px-4 py-2 text-xs font-bold text-maroon hover:bg-cream transition-colors">
+    <a href="{{ url_for('admin.pelanggan', per_page=per_page) }}" class="rounded-lg border border-maroon/25 bg-white px-3 py-2 text-xs text-maroon hover:bg-cream transition-colors">
       <i class="fa-solid fa-xmark mr-1"></i>Bersihkan
     </a>
     {% endif %}
   </div>
-</div>
-
-<!-- Hidden form for filter submission -->
-<form id="filter-form" method="GET" class="hidden">
-  <input type="hidden" name="q" value="{{ search }}">
-  <input type="hidden" name="role" id="filter-role" value="">
-  <input type="hidden" name="status" id="filter-status" value="">
 </form>
 
 <!-- Tabel pelanggan -->
@@ -174,23 +172,23 @@
     <p>Menampilkan {{ ((pagination.page - 1) * pagination.per_page) + 1 }} - {{ [pagination.page * pagination.per_page, pagination.total] | min }} dari {{ pagination.total }} pelanggan</p>
     <div class="flex gap-1">
       {% if pagination.has_prev %}
-      <a href="{{ url_for('admin.pelanggan', page=pagination.prev_num, q=search, role=role_filter, status=status_filter) }}" class="rounded-lg border border-maroon/25 bg-white px-3 py-1.5 text-xs font-bold text-maroon hover:bg-cream transition-colors">
+      <a href="{{ url_for('admin.pelanggan', page=pagination.prev_num, q=search, role=role_filter, status=status_filter, per_page=per_page) }}" class="rounded-lg border border-maroon/25 bg-white px-3 py-1.5 text-xs text-maroon hover:bg-cream transition-colors">
         <i class="fa-solid fa-chevron-left"></i>
       </a>
       {% endif %}
       {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
         {% if p %}
           {% if p == pagination.page %}
-          <span class="rounded-lg bg-maroon px-3 py-1.5 text-xs font-bold text-white">{{ p }}</span>
+          <span class="rounded-lg bg-maroon px-3 py-1.5 text-xs text-white">{{ p }}</span>
           {% else %}
-          <a href="{{ url_for('admin.pelanggan', page=p, q=search, role=role_filter, status=status_filter) }}" class="rounded-lg border border-maroon/25 bg-white px-3 py-1.5 text-xs font-bold text-maroon hover:bg-cream transition-colors">{{ p }}</a>
+          <a href="{{ url_for('admin.pelanggan', page=p, q=search, role=role_filter, status=status_filter, per_page=per_page) }}" class="rounded-lg border border-maroon/25 bg-white px-3 py-1.5 text-xs text-maroon hover:bg-cream transition-colors">{{ p }}</a>
           {% endif %}
         {% else %}
         <span class="px-2 text-ink/40">…</span>
         {% endif %}
       {% endfor %}
       {% if pagination.has_next %}
-      <a href="{{ url_for('admin.pelanggan', page=pagination.next_num, q=search, role=role_filter, status=status_filter) }}" class="rounded-lg border border-maroon/25 bg-white px-3 py-1.5 text-xs font-bold text-maroon hover:bg-cream transition-colors">
+      <a href="{{ url_for('admin.pelanggan', page=pagination.next_num, q=search, role=role_filter, status=status_filter, per_page=per_page) }}" class="rounded-lg border border-maroon/25 bg-white px-3 py-1.5 text-xs text-maroon hover:bg-cream transition-colors">
         <i class="fa-solid fa-chevron-right"></i>
       </a>
       {% endif %}

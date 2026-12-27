@@ -137,4 +137,97 @@ document.addEventListener("DOMContentLoaded", () => {
       bar.addEventListener('blur', hideSalesTooltip);
     });
   }
+
+  // Reusable drag-and-drop image upload zones
+  const DROPZONE_ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+  const DROPZONE_MAX_BYTES = 20 * 1024 * 1024;
+
+  document.querySelectorAll('[data-dropzone]').forEach((zone) => {
+    const area = zone.querySelector('[data-dropzone-area]');
+    const input = zone.querySelector('[data-dropzone-input]');
+    const preview = zone.querySelector('[data-dropzone-preview]');
+    const filenameEl = zone.querySelector('[data-dropzone-filename]');
+    if (!area || !input) return;
+
+    const setFilename = (text, colorClass) => {
+      if (!filenameEl) return;
+      filenameEl.textContent = text;
+      filenameEl.classList.remove('text-ink/60', 'text-maroon', 'text-red-600');
+      filenameEl.classList.add(colorClass);
+    };
+
+    const validateFile = (file) => {
+      if (!DROPZONE_ALLOWED_TYPES.includes(file.type)) {
+        return 'Format file harus PNG, JPG, atau WebP.';
+      }
+      if (file.size > DROPZONE_MAX_BYTES) {
+        return 'Ukuran file maksimal 20MB.';
+      }
+      return null;
+    };
+
+    const updatePreview = (file) => {
+      setFilename(file.name, 'text-maroon');
+      if (!preview) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = document.createElement('img');
+        img.src = ev.target.result;
+        img.alt = file.name;
+        img.className = 'h-full w-full object-cover';
+        preview.replaceChildren(img);
+      };
+      reader.readAsDataURL(file);
+    };
+
+    const setDragActive = (active) => {
+      area.classList.toggle('border-maroon', active);
+      area.classList.toggle('bg-cream/40', active);
+      area.classList.toggle('border-stone-300', !active);
+      area.classList.toggle('bg-white', !active);
+    };
+
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const err = validateFile(file);
+      if (err) {
+        input.value = '';
+        setFilename(err, 'text-red-600');
+        return;
+      }
+      updatePreview(file);
+    });
+
+    ['dragenter', 'dragover'].forEach((evt) => {
+      area.addEventListener(evt, (e) => {
+        e.preventDefault();
+        setDragActive(true);
+      });
+    });
+
+    area.addEventListener('dragleave', (e) => {
+      if (!area.contains(e.relatedTarget)) {
+        setDragActive(false);
+      }
+    });
+
+    area.addEventListener('dragend', () => setDragActive(false));
+
+    area.addEventListener('drop', (e) => {
+      e.preventDefault();
+      setDragActive(false);
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!file) return;
+      const err = validateFile(file);
+      if (err) {
+        setFilename(err, 'text-red-600');
+        return;
+      }
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      updatePreview(file);
+    });
+  });
 });

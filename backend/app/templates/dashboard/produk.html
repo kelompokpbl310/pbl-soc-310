@@ -5,16 +5,22 @@
 {% block heading %}Produk & Paket{% endblock %}
 {% block content %}
 <!-- Control bar -->
-<div class="mb-4 flex flex-col gap-3 xl:flex-row xl:items-center">
+<div class="mb-4 flex flex-wrap items-center gap-2">
   <form method="GET" action="{{ url_for('admin.produk') }}" class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-    <input type="text" name="q" value="{{ search }}" placeholder="Cari nama produk..." class="min-w-[180px] flex-1 rounded-lg border border-maroon/20 bg-white px-4 py-2 text-sm text-ink outline-none focus:border-maroon focus:ring-2 focus:ring-gold/30" />
-    <select name="category" class="shrink-0 rounded-lg border border-maroon/20 bg-white px-3 py-2 text-sm text-ink outline-none focus:border-maroon focus:ring-2 focus:ring-gold/30">
+    <label class="flex min-w-[200px] flex-1 items-center gap-2 rounded-lg border border-maroon/15 bg-white px-4 py-2 text-sm sm:max-w-xs transition-all duration-150 focus-within:border-gold focus-within:ring-2 focus-within:ring-gold/40">
+      <span aria-hidden="true" class="text-maroon/60"><i class="fa-solid fa-magnifying-glass"></i></span>
+      <input type="search" name="q" value="{{ search }}" placeholder="Cari nama produk…" class="w-full bg-transparent outline-none placeholder:text-ink/40" />
+    </label>
+    <button type="submit" class="shrink-0 rounded-lg bg-maroon px-4 py-2 text-xs text-white hover:bg-maroon-dark transition-colors">
+      <i class="fa-solid fa-search mr-1"></i>Cari
+    </button>
+    <select name="category" aria-label="Filter kategori" onchange="this.form.submit()" class="shrink-0 rounded-lg border border-maroon/15 bg-white px-3 py-2 text-xs text-maroon outline-none focus:border-gold focus:ring-2 focus:ring-gold/40">
       <option value="">Semua Kategori</option>
       {% for cat in categories %}
       <option value="{{ cat.id }}" {% if category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
       {% endfor %}
     </select>
-    <select name="sort" class="shrink-0 rounded-lg border border-maroon/20 bg-white px-3 py-2 text-sm text-ink outline-none focus:border-maroon focus:ring-2 focus:ring-gold/30">
+    <select name="sort" aria-label="Urutkan produk" onchange="this.form.submit()" class="shrink-0 rounded-lg border border-maroon/15 bg-white px-3 py-2 text-xs text-maroon outline-none focus:border-gold focus:ring-2 focus:ring-gold/40">
       <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Terbaru</option>
       <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Terlama</option>
       <option value="name_asc" {% if sort == 'name_asc' %}selected{% endif %}>Nama A-Z</option>
@@ -24,19 +30,18 @@
       <option value="stock_asc" {% if sort == 'stock_asc' %}selected{% endif %}>Stok Terendah</option>
       <option value="stock_desc" {% if sort == 'stock_desc' %}selected{% endif %}>Stok Tertinggi</option>
     </select>
-    <select name="per_page" class="shrink-0 rounded-lg border border-maroon/20 bg-white px-3 py-2 text-sm text-ink outline-none focus:border-maroon focus:ring-2 focus:ring-gold/30">
-      <option value="12" {% if per_page == 12 %}selected{% endif %}>12</option>
-      <option value="24" {% if per_page == 24 %}selected{% endif %}>24</option>
-      <option value="48" {% if per_page == 48 %}selected{% endif %}>48</option>
+    <select name="per_page" aria-label="Jumlah per halaman" onchange="this.form.submit()" class="shrink-0 rounded-lg border border-maroon/15 bg-white px-3 py-2 text-xs text-maroon outline-none focus:border-gold focus:ring-2 focus:ring-gold/40">
+      <option value="12" {% if per_page == 12 %}selected{% endif %}>12 / hal</option>
+      <option value="24" {% if per_page == 24 %}selected{% endif %}>24 / hal</option>
+      <option value="48" {% if per_page == 48 %}selected{% endif %}>48 / hal</option>
     </select>
-    <button type="submit" class="shrink-0 rounded-lg bg-maroon px-4 py-2 text-xs text-white hover:bg-maroon-dark transition-colors">
-      <i class="fa-solid fa-search mr-1"></i>Cari
-    </button>
     {% if search or category_id %}
-    <a href="{{ url_for('admin.produk') }}" class="shrink-0 rounded-lg border border-maroon/20 bg-white px-4 py-2 text-xs text-maroon hover:bg-cream transition-colors">Reset</a>
+    <a href="{{ url_for('admin.produk', per_page=per_page) }}" class="shrink-0 rounded-lg border border-maroon/25 bg-white px-3 py-2 text-xs text-maroon hover:bg-cream transition-colors">
+      <i class="fa-solid fa-xmark mr-1"></i>Bersihkan
+    </a>
     {% endif %}
   </form>
-  <div class="flex shrink-0 flex-wrap items-center gap-2">
+  <div class="ml-auto flex shrink-0 flex-wrap items-center gap-2">
     <div class="inline-flex overflow-hidden rounded-lg border border-maroon/25 bg-white">
       <button type="button" id="view-grid" class="bg-maroon px-3 py-2 text-xs text-white transition-colors" aria-pressed="true" title="Tampilan Grid">
         <i class="fa-solid fa-grip mr-1"></i>Grid

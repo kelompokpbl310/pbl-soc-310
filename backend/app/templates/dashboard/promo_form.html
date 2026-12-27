@@ -1,4 +1,5 @@
 {% extends "dashboard/base.html" %}
+{% from "dashboard/_image_dropzone.html" import image_dropzone %}
 {% set active = 'promo' %}
 {% block title %}{% if banner %}Edit{% else %}Tambah{% endif %} Banner Promo | Catering Batam{% endblock %}
 {% block eyebrow %}Promo{% endblock %}
@@ -10,24 +11,16 @@
 
     <!-- Gambar -->
     <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-maroon/10">
-      <label class="block text-sm text-maroon mb-2">Gambar Banner <span class="text-maroon">*</span></label>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <input type="file" name="image" accept="image/png,image/jpeg,image/webp" {% if not banner %}required{% endif %} class="block w-full text-sm text-maroon/70 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:bg-maroon/10 file:text-maroon hover:file:bg-maroon/20">
-          <p class="mt-1 text-xs text-ink/60">PNG, JPG, atau WebP. Maksimal 20MB. Akan dikonversi ke WebP.</p>
-        </div>
-        {% if banner and banner.image %}
-        <div>
-          <p class="text-xs text-ink/60 mb-1">Gambar saat ini:</p>
-          <div class="h-24 w-44 overflow-hidden rounded-lg border border-maroon/10 bg-cream/60">
-            <img src="{{ url_for('static', filename=banner.image.replace('static/', '')) }}" alt="{{ banner.alt_text }}" class="h-full w-full object-cover" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.replace('hidden', 'flex');">
-            <div class="hidden h-full w-full items-center justify-center bg-cream/60 text-maroon/35" aria-hidden="true">
-              <i class="fa-regular fa-image text-2xl"></i>
-            </div>
-          </div>
-        </div>
-        {% endif %}
-      </div>
+      <label for="promo-image" class="block text-sm text-maroon mb-2">Gambar Banner <span class="text-maroon">*</span></label>
+      {{ image_dropzone(
+        input_id='promo-image',
+        name='image',
+        accept='image/png,image/jpeg,image/webp',
+        required=(not banner),
+        current_image_url=url_for('static', filename=banner.image.replace('static/', '')) if banner and banner.image else None,
+        current_alt=banner.alt_text if banner else 'Pratinjau banner',
+        helper_text='PNG, JPG, atau WebP. Maksimal 20MB. Akan dikonversi ke WebP.'
+      ) }}
     </div>
 
     <!-- Alt Text -->
