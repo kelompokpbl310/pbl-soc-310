@@ -832,7 +832,8 @@ def produk_create():
                     price=price,
                     stock=stock,
                     is_active=True,
-                    is_featured=bool(request.form.get('is_featured'))
+                    is_featured=bool(request.form.get('is_featured')),
+                    is_whole_goat=bool(request.form.get('is_whole_goat')),
                 )
                 db.session.add(prod)
                 db.session.flush()  # Get ID without committing
@@ -900,6 +901,7 @@ def produk_edit(id):
                 product.price = price
                 product.stock = stock
                 product.is_featured = (request.form.get('is_featured') or '').strip().lower() in ('on', 'true', '1', 'yes')
+                product.is_whole_goat = (request.form.get('is_whole_goat') or '').strip().lower() in ('on', 'true', '1', 'yes')
 
                 # Handle image upload (only if new file provided)
                 if image and image.filename:

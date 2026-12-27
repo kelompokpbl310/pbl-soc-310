@@ -246,6 +246,7 @@ def checkout():
                 unit_price=product.price,    # Snapshot
                 quantity=item['quantity'],
                 subtotal=product.price * item['quantity'],
+                cut_selections=item.get('cut_selections'),
             ))
             product.stock -= item['quantity']
 

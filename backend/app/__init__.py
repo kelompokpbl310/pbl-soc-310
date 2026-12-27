@@ -239,6 +239,7 @@ def create_app():
 
         from app.auth.forms import LogoutForm
         from app.settings import get_settings, is_store_open, whatsapp_digits
+        from app.constants import parse_cut_selections
         logout_form = LogoutForm()
         site_settings = get_settings()
         return dict(
@@ -249,6 +250,7 @@ def create_app():
             format_id_datetime=format_id_datetime,
             format_payment_method=format_payment_method,
             format_address=format_address,
+            parse_cut_selections=parse_cut_selections,
             pending_count=pending_count,
             logout_form=logout_form,
             site_settings=site_settings,

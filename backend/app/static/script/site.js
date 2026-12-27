@@ -520,6 +520,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const tooltip = document.getElementById('cut-tooltip');
     const tipTitle = document.getElementById('cut-tip-title');
     const tipText = document.getElementById('cut-tip-text');
+    const hasMenuPicker = Boolean(document.getElementById('goat-cuts-data'));
     let pixels = null, current = 0, selected = 0;
     const map = new Image();
     map.onload = () => {
@@ -550,8 +551,10 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
       ctx.putImageData(frame, 0, 0);
-      infoTitle.textContent = meta[id].name;
-      infoText.textContent = meta[id].text;
+      if (!hasMenuPicker || id === selected) {
+        infoTitle.textContent = meta[id].name;
+        infoText.textContent = meta[id].text;
+      }
     }
     function hit(e) {
       if (!pixels) return 0;
@@ -598,7 +601,164 @@ document.addEventListener("DOMContentLoaded", () => {
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') { selected = 0; paint(0); hideTip(); }
     });
+
+    // Optional cut-to-menu picker (whole-goat package on detail-produk.html)
+    const pickerDataEl = document.getElementById('goat-cuts-data');
+    const menuPicker = document.getElementById('cut-menu-picker');
+    const menuSelect = document.getElementById('cut-menu-select');
+    const hiddenInput = document.getElementById('cut-selections-input');
+    const autoBtn = document.getElementById('cut-auto-recommend');
+
+    if (pickerDataEl && menuPicker && menuSelect && hiddenInput) {
+      let cutsList = [];
+      try { cutsList = JSON.parse(pickerDataEl.textContent || '[]'); } catch (e) { cutsList = []; }
+      const cutsById = {};
+      const selections = {};
+      cutsList.forEach(cut => {
+        cutsById[cut.id] = cut;
+        selections[cut.key] = cut.recommended_menu;
+      });
+
+      const syncSelections = () => {
+        hiddenInput.value = JSON.stringify(selections);
+        let customCount = 0;
+        cutsList.forEach(cut => {
+          const val = selections[cut.key] || cut.recommended_menu;
+          if (val !== cut.recommended_menu) customCount++;
+          const valEl = document.querySelector(`[data-summary-value="${cut.key}"]`);
+          if (valEl) valEl.textContent = val;
+        });
+        const statusEl = document.getElementById('cut-trigger-status');
+        if (statusEl) {
+          statusEl.textContent = customCount > 0
+            ? `10 bagian diatur (${customCount} kustom)`
+            : '10 bagian diatur (Rekomendasi Otomatis)';
+        }
+      };
+
+      const modal = document.getElementById('goat-cut-modal');
+      const openModalBtn = document.getElementById('open-goat-cut-modal');
+      const closeModalBtn = document.getElementById('close-goat-cut-modal');
+      const saveModalBtn = document.getElementById('save-goat-cut-modal');
+
+      const openCutModal = () => {
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
+        if (!selected && cutsList.length) {
+          selected = cutsList[0].id;
+        }
+        if (selected) {
+          current = 0;
+          paint(selected);
+          openMenuPicker(selected);
+        }
+      };
+
+      const closeCutModal = () => {
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        document.body.classList.remove('overflow-hidden');
+        hideTip();
+      };
+
+      openModalBtn?.addEventListener('click', openCutModal);
+      closeModalBtn?.addEventListener('click', closeCutModal);
+      saveModalBtn?.addEventListener('click', () => {
+        syncSelections();
+        closeCutModal();
+        if (typeof window.showToast === 'function') {
+          window.showToast('Pilihan olahan disimpan. Klik Tambah ke Keranjang untuk memesan.', 'success');
+        }
+      });
+      modal?.addEventListener('click', (e) => {
+        if (e.target === modal) closeCutModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+          closeCutModal();
+        }
+      });
+
+      const openMenuPicker = (id) => {
+        const cut = cutsById[id];
+        if (!cut) return;
+        infoTitle.textContent = cut.label;
+        infoText.textContent = cut.desc;
+        menuSelect.innerHTML = '';
+        (cut.allowed_menus || []).forEach(menuName => {
+          const opt = document.createElement('option');
+          opt.value = menuName;
+          opt.textContent = menuName === cut.recommended_menu ? `${menuName} (Rekomendasi)` : menuName;
+          if (selections[cut.key] === menuName) opt.selected = true;
+          menuSelect.appendChild(opt);
+        });
+        menuSelect.dataset.cutKey = cut.key;
+        menuPicker.classList.remove('hidden');
+        document.querySelectorAll('[data-summary-cut]').forEach(btn => {
+          const isCurrent = Number(btn.dataset.summaryId) === id;
+          btn.classList.toggle('border-maroon', isCurrent);
+          btn.classList.toggle('bg-cream/60', isCurrent);
+        });
+      };
+
+      menuSelect.addEventListener('change', () => {
+        const key = menuSelect.dataset.cutKey;
+        if (!key) return;
+        selections[key] = menuSelect.value;
+        syncSelections();
+      });
+
+      goat.addEventListener('click', (e) => {
+        const id = hit(e);
+        if (id) openMenuPicker(id);
+      });
+
+      buttons.forEach(b => {
+        b.addEventListener('click', () => openMenuPicker(Number(b.dataset.id)));
+      });
+
+      document.querySelectorAll('[data-summary-cut]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.dataset.summaryId);
+          selected = id;
+          paint(id);
+          openMenuPicker(id);
+        });
+      });
+
+      if (autoBtn) {
+        autoBtn.addEventListener('click', () => {
+          cutsList.forEach(cut => {
+            selections[cut.key] = cut.recommended_menu;
+          });
+          syncSelections();
+          if (selected) openMenuPicker(selected);
+          if (typeof window.showToast === 'function') {
+            window.showToast('Rekomendasi otomatis diterapkan untuk 10 bagian.', 'success');
+          }
+        });
+      }
+
+      syncSelections();
+    }
   })();
+
+  // Non-interactive "Rekomendasi Otomatis" reset for whole-goat cut editors on /keranjang
+  document.querySelectorAll('[data-cart-cuts-editor]').forEach((editor) => {
+    const autoBtn = editor.querySelector('[data-cart-cuts-auto]');
+    if (!autoBtn) return;
+    autoBtn.addEventListener('click', () => {
+      editor.querySelectorAll('select[data-recommended]').forEach((sel) => {
+        sel.value = sel.dataset.recommended;
+      });
+      if (typeof window.showToast === 'function') {
+        window.showToast('Rekomendasi otomatis diisi. Klik Simpan Perubahan untuk menyimpan.', 'success');
+      }
+    });
+  });
 
   // Profile dropdown toggle
   const profileBtn = document.getElementById('profile-btn');

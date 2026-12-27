@@ -1,0 +1,156 @@
+{% macro goat_cut_map(cuts, interactive_picker=False, default_selections=None) %}
+{% if interactive_picker %}
+<!-- Compact trigger box (opens #goat-cut-modal) -->
+<div class="rounded-xl border border-maroon/20 bg-paper p-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="min-w-0">
+      <p class="text-sm font-bold text-maroon-dark">Olahan Bagian Kambing</p>
+      <p id="cut-trigger-status" class="mt-0.5 text-xs text-ink/70">10 bagian diatur (Rekomendasi Otomatis)</p>
+    </div>
+    <button
+      type="button"
+      id="open-goat-cut-modal"
+      class="inline-flex shrink-0 items-center gap-2 rounded-full bg-maroon px-5 py-2.5 text-xs text-white transition hover:bg-maroon-dark"
+    >
+      <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+      Pilih Bagian Kambing
+    </button>
+  </div>
+</div>
+
+<!-- Compact 2-Column Interactive Modal -->
+<div
+  id="goat-cut-modal"
+  class="fixed inset-0 z-[70] hidden items-center justify-center bg-ink/60 p-4 backdrop-blur-xs"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="goat-cut-modal-title"
+  data-cut-picker
+>
+  <div class="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl border border-maroon/20 bg-white p-5 shadow-2xl sm:p-6">
+    <div class="mb-4 flex items-center justify-between gap-3 border-b border-maroon/15 pb-3">
+      <div>
+        <h3 id="goat-cut-modal-title" class="text-lg font-bold text-maroon-dark">Pilih Olahan per Bagian Kambing</h3>
+        <p class="text-xs text-ink/60">Klik bagian pada diagram atau daftar kanan untuk mengganti menu.</p>
+      </div>
+      <button
+        type="button"
+        id="close-goat-cut-modal"
+        aria-label="Tutup modal"
+        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-maroon/70 transition hover:bg-cream hover:text-maroon"
+      >
+        <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <div class="grid gap-5 md:grid-cols-12 md:items-start">
+      <!-- Left: pill bar + compact diagram -->
+      <div class="md:col-span-7 space-y-3">
+        <div id="cut-buttons" class="flex flex-wrap justify-center gap-1.5" aria-label="Pilih potongan kambing">
+          {% for cut in cuts %}
+          <button
+            class="cut-btn rounded-full border border-maroon/40 px-3 py-1 text-[11px] text-maroon transition hover:bg-maroon hover:text-white focus:outline-none focus:ring-2 focus:ring-gold/40"
+            data-id="{{ cut.id }}"
+            data-key="{{ cut.key }}"
+            type="button"
+          >{{ cut.label }}</button>
+          {% endfor %}
+        </div>
+
+        <div class="flex justify-center overflow-hidden rounded-xl border border-maroon/15 bg-white p-2">
+          <div class="relative inline-block">
+            <img
+              id="goat"
+              data-cut-map="{{ url_for('static', filename='img/cut-map.png') }}"
+              src="{{ url_for('static', filename='img/goat-cut-diagram.png') }}"
+              class="block max-h-[300px] w-auto select-none"
+              draggable="false"
+              alt="Diagram potongan daging kambing"
+            >
+            <canvas id="highlight" width="2048" height="1702" class="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true"></canvas>
+          </div>
+        </div>
+
+        <div id="cut-tooltip" role="tooltip" class="pointer-events-none fixed z-[80] hidden max-w-[260px] rounded-xl bg-maroon-dark px-3 py-2 text-left text-white shadow-xl">
+          <strong id="cut-tip-title" class="block text-xs text-gold"></strong>
+          <span id="cut-tip-text" class="mt-0.5 block text-[11px] leading-4 text-cream"></span>
+        </div>
+      </div>
+
+      <!-- Right: selected cut dropdown + auto recommend + compact 10-cut list -->
+      <div class="md:col-span-5 flex flex-col gap-3">
+        <div class="rounded-xl border border-maroon/15 bg-cream/60 p-3.5" aria-live="polite">
+          <strong id="infoTitle" class="text-sm text-maroon">Pilih potongan daging</strong>
+          <p id="infoText" class="mt-0.5 text-xs leading-5 text-maroon/80">Klik bagian pada diagram atau daftar di bawah.</p>
+          <div id="cut-menu-picker" class="mt-3 hidden border-t border-maroon/15 pt-2.5">
+            <label for="cut-menu-select" class="block text-[11px] uppercase tracking-wider text-maroon">Olahan untuk bagian ini</label>
+            <select
+              id="cut-menu-select"
+              class="mt-1 w-full rounded-lg border border-maroon/25 bg-white px-3 py-2 text-xs text-ink outline-none focus:border-maroon focus:ring-2 focus:ring-gold/40"
+            ></select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs text-ink/70">10 Bagian Kambing</span>
+          <button
+            type="button"
+            id="cut-auto-recommend"
+            class="inline-flex items-center gap-1 rounded-full border border-maroon bg-paper px-3 py-1 text-[11px] text-maroon transition hover:bg-maroon hover:text-white"
+          >
+            <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+            Rekomendasi Otomatis
+          </button>
+        </div>
+
+        <div class="grid max-h-[220px] gap-1.5 overflow-y-auto pr-1" id="cut-summary-list">
+          {% for cut in cuts %}
+          <button
+            type="button"
+            data-summary-cut="{{ cut.key }}"
+            data-summary-id="{{ cut.id }}"
+            class="flex items-center justify-between gap-2 rounded-lg border border-maroon/15 bg-paper px-3 py-1.5 text-left text-xs transition hover:border-maroon hover:bg-cream/50"
+          >
+            <span class="shrink-0 text-maroon">{{ cut.label }}</span>
+            <span data-summary-value="{{ cut.key }}" class="truncate text-ink/80">{{ default_selections[cut.key] if default_selections else cut.recommended_menu }}</span>
+          </button>
+          {% endfor %}
+        </div>
+
+        <div class="flex items-center justify-end gap-2 border-t border-maroon/15 pt-3">
+          <button
+            type="button"
+            id="save-goat-cut-modal"
+            class="w-full rounded-full bg-maroon px-5 py-2.5 text-xs text-white transition hover:bg-maroon-dark"
+          >
+            Simpan Pilihan
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script type="application/json" id="goat-cuts-data">{{ cuts|tojson }}</script>
+  </div>
+</div>
+{% else %}
+<div class="space-y-6">
+  <div id="cut-buttons" class="flex flex-wrap justify-center gap-2.5" aria-label="Pilih potongan kambing">
+    {% for cut in cuts %}
+    <button class="cut-btn rounded-full border border-maroon px-4 py-2 text-xs font-bold text-maroon transition hover:bg-maroon hover:text-white focus:outline-none focus:ring-2 focus:ring-gold/40" data-id="{{ cut.id }}" type="button">{{ cut.label }}</button>
+    {% endfor %}
+  </div>
+  <div class="mx-auto max-w-4xl rounded-2xl bg-white p-4 shadow-md sm:p-6">
+    <h3 class="mb-4 text-center text-lg font-bold text-maroon">Peta Potongan Anatomi Daging Kambing</h3>
+    <div class="relative mx-auto max-w-3xl overflow-hidden bg-white">
+      <img id="goat" data-cut-map="{{ url_for('static', filename='img/cut-map.png') }}" src="{{ url_for('static', filename='img/goat-cut-diagram.png') }}" class="block h-auto w-full select-none" draggable="false" alt="Diagram potongan daging kambing">
+      <canvas id="highlight" width="2048" height="1702" class="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true"></canvas>
+    </div>
+    <div id="cut-tooltip" role="tooltip" class="pointer-events-none fixed z-50 hidden max-w-[280px] rounded-2xl bg-maroon-dark px-4 py-3 text-left text-white shadow-2xl"><strong id="cut-tip-title" class="block text-sm text-gold"></strong><span id="cut-tip-text" class="mt-1 block text-xs leading-5 text-cream"></span></div>
+    <div class="mx-auto mt-4 max-w-2xl rounded-xl border border-maroon/15 bg-cream/60 p-4" aria-live="polite">
+      <strong id="infoTitle" class="text-maroon">Pilih potongan daging</strong>
+      <p id="infoText" class="mt-1 text-sm leading-6 text-maroon/80">Arahkan kursor atau ketuk bagian daging pada gambar.</p>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endmacro %}

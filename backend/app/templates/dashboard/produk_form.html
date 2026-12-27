@@ -52,10 +52,14 @@
       ) }}
     </div>
 
-    <div>
+    <div class="space-y-3">
       <label class="flex items-center gap-3 cursor-pointer">
         <input type="checkbox" name="is_featured" value="1" {% if product and product.is_featured %}checked{% endif %} class="h-5 w-5 accent-maroon">
         <span class="text-sm font-semibold text-maroon">Produk Pilihan (tampil di halaman utama)</span>
+      </label>
+      <label class="flex items-center gap-3 cursor-pointer">
+        <input type="checkbox" name="is_whole_goat" value="1" {% if product and product.is_whole_goat %}checked{% endif %} class="h-5 w-5 accent-maroon">
+        <span class="text-sm font-semibold text-maroon">Paket 1 Ekor Kambing (Pilih Olahan per Bagian)</span>
       </label>
     </div>
 

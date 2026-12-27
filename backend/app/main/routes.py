@@ -158,6 +158,7 @@ def produk():
             reviews=review_count,
             img=p.image.replace('static/', '') if p.image else 'img/assets1.png',
             category=p.category.name if p.category else 'Lainnya',
+            is_whole_goat=bool(p.is_whole_goat),
         )
 
     all_products = [product_to_dict(p) for p in products]
@@ -237,11 +238,14 @@ def detail_produk(id):
     if reviews:
         avg_rating = sum(r.rating for r in reviews) / len(reviews)
 
+    from app.constants import GOAT_CUTS, get_default_cut_selections
     return render_template('detail-produk.html',
                            product=product,
                            related_products=related_products,
                            reviews=reviews,
-                           avg_rating=avg_rating)
+                           avg_rating=avg_rating,
+                           goat_cuts=GOAT_CUTS,
+                           default_cut_selections=get_default_cut_selections())
 
 
 @bp.route('/tentang')
