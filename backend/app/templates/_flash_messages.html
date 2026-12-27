@@ -1,23 +1,29 @@
 {# Flash Messages Partial - reusable across all layouts #}
 {% with messages = get_flashed_messages(with_categories=true) %}
   {% if messages %}
-  <section class="mx-auto w-full max-w-7xl px-6 sm:px-12 lg:px-20 py-4" data-flash-container>
-    <div class="space-y-2">
-      {% for category, message in messages %}
-      <div class="rounded-xl px-4 py-3 text-sm font-medium flex items-center gap-3
-        {% if category == 'success' %}bg-emerald-50 text-emerald-800 border border-emerald-200
-        {% elif category == 'error' or category == 'danger' %}bg-red-50 text-red-800 border border-red-200
-        {% elif category == 'warning' %}bg-amber-50 text-amber-800 border border-amber-200
-        {% else %}bg-gold/10 text-gold border border-gold/30{% endif %}"
-        data-flash-message>
-        {% if category == 'success' %}<i class="fa-solid fa-circle-check"></i>
-        {% elif category == 'error' or category == 'danger' %}<i class="fa-solid fa-circle-exclamation"></i>
-        {% elif category == 'warning' %}<i class="fa-solid fa-triangle-exclamation"></i>
-        {% else %}<i class="fa-solid fa-circle-info"></i>{% endif %}
-        {{ message }}
-      </div>
-      {% endfor %}
+  <section class="fixed top-24 right-4 sm:right-6 z-[60] w-[calc(100%-2rem)] max-w-sm pointer-events-none flex flex-col gap-2" data-flash-container>
+    {% for category, message in messages %}
+    <div class="allow-bold pointer-events-auto rounded-xl bg-white border-2 border-maroon px-4 py-3 text-sm font-bold text-maroon flex items-center gap-3"
+      role="status"
+      aria-live="polite"
+      data-flash-message>
+      {% if category == 'success' %}<i class="fa-solid fa-circle-check text-maroon text-base"></i>
+      {% elif category == 'error' or category == 'danger' %}<i class="fa-solid fa-circle-exclamation text-maroon text-base"></i>
+      {% elif category == 'warning' %}<i class="fa-solid fa-triangle-exclamation text-amber-700 text-base"></i>
+      {% else %}<i class="fa-solid fa-circle-info text-maroon text-base"></i>{% endif %}
+      <span class="flex-1">{{ message }}</span>
+      <button
+        type="button"
+        data-flash-close
+        aria-label="Tutup pesan"
+        class="ml-auto shrink-0 rounded-lg p-1 text-maroon/60 transition hover:bg-maroon/5 hover:text-maroon focus:outline-none focus:ring-2 focus:ring-maroon/20"
+      >
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
     </div>
+    {% endfor %}
   </section>
   {% endif %}
 {% endwith %}
