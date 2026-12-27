@@ -1227,16 +1227,20 @@ def laporan():
     days_in_range = (end_date - start_date).days + 1
     revenue_per_day = total_revenue / days_in_range if days_in_range > 0 else 0
 
-    # Revenue by payment method
-    revenue_by_method = db.session.query(
+    # Revenue by actual payment channel (match pesanan.html: midtrans_payment_type or payment_method)
+    effective_method = func.coalesce(
+        func.nullif(Order.midtrans_payment_type, ''),
         Order.payment_method,
+    )
+    revenue_by_method = db.session.query(
+        effective_method.label('effective_method'),
         func.sum(Order.total_price),
-        func.count(Order.id)
+        func.count(Order.id),
     ).filter(
         Order.status.in_(completed_statuses),
         func.date(Order.created_at) >= start_date,
-        func.date(Order.created_at) <= end_date
-    ).group_by(Order.payment_method).all()
+        func.date(Order.created_at) <= end_date,
+    ).group_by(effective_method).order_by(func.sum(Order.total_price).desc()).all()
 
     # Best-selling products (from OrderItem snapshots)
     best_products = db.session.query(
@@ -1249,198 +1253,384 @@ def laporan():
         func.date(Order.created_at) <= end_date
     ).group_by(OrderItem.product_name).order_by(func.sum(OrderItem.quantity).desc()).limit(10).all()
 
-    # Daily revenue for chart
+    # Daily revenue for chart & reports (including order count)
     daily_revenue = db.session.query(
         func.date(Order.created_at).label('order_date'),
-        func.sum(Order.total_price).label('daily_total')
+        func.sum(Order.total_price).label('daily_total'),
+        func.count(Order.id).label('order_count'),
     ).filter(
         Order.status.in_(completed_statuses),
         func.date(Order.created_at) >= start_date,
         func.date(Order.created_at) <= end_date
     ).group_by(func.date(Order.created_at)).order_by(func.date(Order.created_at)).all()
 
+    # Indonesian formatted timestamp (Asia/Jakarta, UTC+7)
+    jakarta_tz = timezone(timedelta(hours=7))
+    now_jkt = datetime.now(jakarta_tz)
+    printed_at_id = f'{now_jkt.day} {ID_MONTHS[now_jkt.month - 1]} {now_jkt.year} {now_jkt.strftime("%H:%M")}'
+
+    # Payment label helper for Excel/PDF
+    PAYMENT_LABELS = {
+        'bank_transfer': 'Transfer Bank',
+        'transfer': 'Transfer Bank',
+        'qris': 'QRIS',
+        'midtrans': 'Midtrans',
+        'gopay': 'GoPay',
+        'shopeepay': 'ShopeePay',
+        'echannel': 'Mandiri Bill',
+        'cstore': 'Minimarket',
+        'credit_card': 'Kartu Kredit',
+        'cod': 'COD',
+    }
+
+    def _pay_label(m):
+        if not m:
+            return '-'
+        return PAYMENT_LABELS.get(str(m).strip().lower(), str(m).replace('_', ' ').title())
+
     # Handle export
-    if export_format == 'excel':
+    if export_format in ('excel', 'xlsx'):
+        from openpyxl.styles import PatternFill
+
         wb = Workbook()
 
-        # Styles
-        header_font = Font(bold=True)
-        title_font = Font(bold=True, size=14)
-        subtitle_font = Font(bold=True, size=11)
-        header_fill_font = Font(bold=True, color='FFFFFF')
-        header_fill = None  # We'll use font color instead
-        thin_border = Border(
-            left=Side(style='thin'),
-            right=Side(style='thin'),
-            top=Side(style='thin'),
-            bottom=Side(style='thin')
-        )
-        idr_format = 'Rp #,##0'
+        # Catering Batam Excel styles
+        maroon_fill = PatternFill(fill_type='solid', start_color='A73121', end_color='A73121')
+        zebra_odd_fill = PatternFill(fill_type='solid', start_color='FFFDF4', end_color='FFFDF4')
+        zebra_even_fill = PatternFill(fill_type='solid', start_color='F9F5E8', end_color='F9F5E8')
+        total_fill = PatternFill(fill_type='solid', start_color='F2E8C6', end_color='F2E8C6')
 
-        # --- Sheet 1: Ringkasan ---
+        title_font = Font(bold=True, size=14, color='8A2618')
+        subtitle_font = Font(italic=True, size=10, color='5B4639')
+        header_font = Font(bold=True, size=10, color='FFFFFF')
+        bold_font = Font(bold=True, color='2B1A12')
+        total_font = Font(bold=True, color='8A2618')
+        body_font = Font(color='2B1A12')
+
+        thin_grey = Side(style='thin', color='D6CFC0')
+        top_maroon = Side(style='thin', color='A73121')
+        bottom_maroon = Side(style='medium', color='A73121')
+        cell_border = Border(left=thin_grey, right=thin_grey, top=thin_grey, bottom=thin_grey)
+        total_border = Border(left=thin_grey, right=thin_grey, top=top_maroon, bottom=bottom_maroon)
+
+        idr_format = '"Rp "#,##0'
+        pct_format = '0.0%'
+        int_format = '#,##0'
+
+        def _style_header_row(ws, row_idx, headers, alignments=None):
+            for col_idx, h in enumerate(headers, 1):
+                c = ws.cell(row=row_idx, column=col_idx, value=h)
+                c.font = header_font
+                c.fill = maroon_fill
+                c.border = cell_border
+                align = alignments[col_idx - 1] if alignments else 'left'
+                c.alignment = Alignment(horizontal=align, vertical='center', wrap_text=True)
+            ws.row_dimensions[row_idx].height = 24
+
+        def _auto_fit(ws, min_width=10, max_width=44, extra=4):
+            for col_cells in ws.columns:
+                col_letter = get_column_letter(col_cells[0].column)
+                max_len = 0
+                for c in col_cells:
+                    val = c.value
+                    if val is None or (isinstance(val, str) and val.startswith('=')):
+                        continue
+                    s = str(val)
+                    if c.row <= 3:
+                        continue
+                    if len(s) > max_len:
+                        max_len = len(s)
+                # Ensure currency columns stay wide enough for formulas
+                width = max(min_width, min(max_width, max_len + extra))
+                ws.column_dimensions[col_letter].width = width
+
+        # Fetch orders & category/unit price metadata for detailed sheets
+        orders = base_query.order_by(Order.created_at.desc()).all()
+        cancelled_count = Order.query.filter(
+            Order.status == Order.STATUS_CANCELLED,
+            func.date(Order.created_at) >= start_date,
+            func.date(Order.created_at) <= end_date,
+        ).count()
+        pending_count_period = Order.query.filter(
+            Order.status.in_([Order.STATUS_PENDING_PAYMENT, Order.STATUS_WAITING_VERIFICATION]),
+            func.date(Order.created_at) >= start_date,
+            func.date(Order.created_at) <= end_date,
+        ).count()
+
+        best_products_detail = db.session.query(
+            OrderItem.product_name,
+            Category.name.label('category_name'),
+            func.avg(OrderItem.unit_price).label('avg_price'),
+            func.sum(OrderItem.quantity).label('total_qty'),
+            func.sum(OrderItem.subtotal).label('total_revenue'),
+        ).join(Order, OrderItem.order_id == Order.id
+        ).outerjoin(Product, OrderItem.product_id == Product.id
+        ).outerjoin(Category, Product.category_id == Category.id
+        ).filter(
+            Order.status.in_(completed_statuses),
+            func.date(Order.created_at) >= start_date,
+            func.date(Order.created_at) <= end_date,
+        ).group_by(OrderItem.product_name, Category.name
+        ).order_by(func.sum(OrderItem.quantity).desc()).all()
+
+        # --- Sheet 1: Ringkasan (linked with formulas to Transaksi) ---
         ws1 = wb.active
         ws1.title = 'Ringkasan'
-
         ws1['A1'] = 'Laporan Transaksi Catering Batam'
         ws1['A1'].font = title_font
-        ws1['A2'] = f'Periode: {format_id_date(start_date)} - {format_id_date(end_date)}'
+        ws1['A2'] = f'Periode: {format_id_date(start_date)} s.d. {format_id_date(end_date)}'
         ws1['A2'].font = subtitle_font
+        ws1['A3'] = f'Dicetak pada: {printed_at_id} WIB'
+        ws1['A3'].font = subtitle_font
 
-        row = 4
-        ws1.cell(row=row, column=1, value='Ringkasan').font = header_font
-        row += 1
-        headers = ['Item', 'Nilai']
-        for col_idx, h in enumerate(headers, 1):
-            cell = ws1.cell(row=row, column=col_idx, value=h)
-            cell.font = header_font
-            cell.border = thin_border
-        row += 1
-
-        summary_data = [
-            ('Total Omzet', total_revenue, idr_format),
-            ('Jumlah Pesanan', order_count, None),
-            ('Rata-rata per Pesanan', avg_order_value, idr_format),
-            ('Rata-rata Omzet per Hari', revenue_per_day, idr_format),
+        _style_header_row(ws1, 5, ['Indikator', 'Nilai'], ['left', 'right'])
+        tx_last_row = 4 + len(orders)
+        kpi_rows = [
+            ('Total Omzet (Dibayar/Diproses/Selesai)',
+             f'=SUM(Transaksi!H5:H{tx_last_row})' if orders else 0, idr_format),
+            ('Jumlah Pesanan Selesai/Aktif',
+             f'=COUNTA(Transaksi!B5:B{tx_last_row})' if orders else 0, int_format),
+            ('Rata-rata / Pesanan',
+             '=IF(B7>0,B6/B7,0)', idr_format),
+            (f'Rata-rata / Hari ({days_in_range} hari)',
+             f'=B6/{days_in_range}' if days_in_range > 0 else 0, idr_format),
+            ('Pesanan Menunggu Pembayaran / Verifikasi', pending_count_period, int_format),
+            ('Pesanan Dibatalkan', cancelled_count, int_format),
         ]
-        for label, val, fmt in summary_data:
-            ws1.cell(row=row, column=1, value=label).border = thin_border
-            cell_val = ws1.cell(row=row, column=2, value=val)
-            cell_val.border = thin_border
-            if fmt:
-                cell_val.number_format = fmt
-            row += 1
+        for offset, (label, val, fmt) in enumerate(kpi_rows):
+            r = 6 + offset
+            fill = zebra_odd_fill if offset % 2 == 0 else zebra_even_fill
+            c1 = ws1.cell(row=r, column=1, value=label)
+            c1.font = bold_font if offset < 4 else body_font
+            c1.fill = fill
+            c1.border = cell_border
+            c2 = ws1.cell(row=r, column=2, value=val)
+            c2.font = total_font if offset == 0 else body_font
+            c2.fill = fill
+            c2.border = cell_border
+            c2.number_format = fmt
+            c2.alignment = Alignment(horizontal='right', vertical='center')
+        ws1.freeze_panes = 'A6'
+        ws1.column_dimensions['A'].width = 40
+        ws1.column_dimensions['B'].width = 24
 
-        # Auto-fit columns
-        ws1.column_dimensions['A'].width = 35
-        ws1.column_dimensions['B'].width = 25
-
-        # --- Sheet 2: Metode Pembayaran ---
-        ws2 = wb.create_sheet('Metode Pembayaran')
-        ws2['A1'] = 'Omzet per Metode Pembayaran'
+        # --- Sheet 2: Transaksi ---
+        ws2 = wb.create_sheet('Transaksi')
+        ws2['A1'] = 'Detail Transaksi (Status: Dibayar, Diproses, Selesai)'
         ws2['A1'].font = title_font
-        ws2['A2'] = f'Periode: {format_id_date(start_date)} - {format_id_date(end_date)}'
+        ws2['A2'] = f'Periode: {format_id_date(start_date)} s.d. {format_id_date(end_date)}'
         ws2['A2'].font = subtitle_font
 
-        row = 4
-        headers = ['Metode', 'Omzet', 'Jumlah Pesanan', 'Persentase']
-        for col_idx, h in enumerate(headers, 1):
-            cell = ws2.cell(row=row, column=col_idx, value=h)
-            cell.font = header_font
-            cell.border = thin_border
-        row += 1
+        tx_headers = [
+            'No', 'Kode Pesanan', 'Tanggal Pesan', 'Tanggal Acara',
+            'Pelanggan', 'Metode Bayar', 'Status', 'Total', 'Catatan / Alamat'
+        ]
+        tx_align = ['center', 'left', 'center', 'center', 'left', 'left', 'center', 'right', 'left']
+        _style_header_row(ws2, 4, tx_headers, tx_align)
+        r = 5
+        for idx, order in enumerate(orders, 1):
+            fill = zebra_odd_fill if idx % 2 == 1 else zebra_even_fill
+            note_addr = ' | '.join(p for p in [
+                (order.address or '').strip(),
+                (order.notes or '').strip()
+            ] if p)
+            row_vals = [
+                (idx, int_format, 'center'),
+                (order.order_code, None, 'left'),
+                (order.created_at.replace(tzinfo=None) if order.created_at else None, 'DD/MM/YYYY HH:MM', 'center'),
+                (order.delivery_date, 'DD/MM/YYYY', 'center'),
+                (order.user.fullname if order.user else order.recipient_name, None, 'left'),
+                (_pay_label(order.midtrans_payment_type or order.payment_method), None, 'left'),
+                (order.status_label, None, 'center'),
+                (float(order.total_price or 0), idr_format, 'right'),
+                (note_addr or '-', None, 'left'),
+            ]
+            for col_idx, (val, fmt, align) in enumerate(row_vals, 1):
+                c = ws2.cell(row=r, column=col_idx, value=val)
+                c.font = body_font
+                c.fill = fill
+                c.border = cell_border
+                c.alignment = Alignment(horizontal=align, vertical='center', wrap_text=(col_idx == 9))
+                if fmt:
+                    c.number_format = fmt
+            r += 1
+        if orders:
+            ws2.cell(row=r, column=1, value='TOTAL').font = total_font
+            for col_idx in range(1, 10):
+                c = ws2.cell(row=r, column=col_idx)
+                c.fill = total_fill
+                c.border = total_border
+            ct = ws2.cell(row=r, column=8, value=f'=SUM(H5:H{r - 1})')
+            ct.font = total_font
+            ct.number_format = idr_format
+            ct.alignment = Alignment(horizontal='right', vertical='center')
+            ws2.auto_filter.ref = f'A4:I{r - 1}'
+        else:
+            ws2.auto_filter.ref = 'A4:I4'
+        ws2.freeze_panes = 'A5'
+        _auto_fit(ws2)
+        ws2.column_dimensions['H'].width = max(ws2.column_dimensions['H'].width, 20)
+        ws2.column_dimensions['I'].width = max(ws2.column_dimensions['I'].width, 32)
 
-        for method, rev, cnt in revenue_by_method:
-            ws2.cell(row=row, column=1, value=method.capitalize()).border = thin_border
-            cell_rev = ws2.cell(row=row, column=2, value=rev)
-            cell_rev.border = thin_border
-            cell_rev.number_format = idr_format
-            ws2.cell(row=row, column=3, value=cnt).border = thin_border
-            pct = (rev / total_revenue * 100) if total_revenue > 0 else 0
-            cell_pct = ws2.cell(row=row, column=4, value=pct / 100)
-            cell_pct.border = thin_border
-            cell_pct.number_format = '0.00%'
-            row += 1
-
-        ws2.column_dimensions['A'].width = 20
-        ws2.column_dimensions['B'].width = 25
-        ws2.column_dimensions['C'].width = 20
-        ws2.column_dimensions['D'].width = 15
-
-        # --- Sheet 3: Produk Terlaris ---
-        ws3 = wb.create_sheet('Produk Terlaris')
-        ws3['A1'] = 'Produk Terlaris'
+        # --- Sheet 3: Omzet per Metode ---
+        ws3 = wb.create_sheet('Omzet per Metode')
+        ws3['A1'] = 'Omzet per Metode Pembayaran'
         ws3['A1'].font = title_font
-        ws3['A2'] = f'Periode: {format_id_date(start_date)} - {format_id_date(end_date)}'
+        ws3['A2'] = f'Periode: {format_id_date(start_date)} s.d. {format_id_date(end_date)}'
         ws3['A2'].font = subtitle_font
 
-        row = 4
-        headers = ['No', 'Produk', 'Qty Terjual', 'Omzet']
-        for col_idx, h in enumerate(headers, 1):
-            cell = ws3.cell(row=row, column=col_idx, value=h)
-            cell.font = header_font
-            cell.border = thin_border
-        row += 1
+        _style_header_row(ws3, 4, ['Metode', 'Jumlah Pesanan', 'Total Omzet', 'Persentase'],
+                          ['left', 'right', 'right', 'right'])
+        r = 5
+        m_total_row = 5 + len(revenue_by_method)
+        for idx, (method, rev, cnt) in enumerate(revenue_by_method, 1):
+            fill = zebra_odd_fill if idx % 2 == 1 else zebra_even_fill
+            vals = [
+                (_pay_label(method), None, 'left'),
+                (int(cnt or 0), int_format, 'right'),
+                (float(rev or 0), idr_format, 'right'),
+                (f'=IF($C${m_total_row}>0,C{r}/$C${m_total_row},0)', pct_format, 'right'),
+            ]
+            for col_idx, (val, fmt, align) in enumerate(vals, 1):
+                c = ws3.cell(row=r, column=col_idx, value=val)
+                c.font = body_font
+                c.fill = fill
+                c.border = cell_border
+                c.alignment = Alignment(horizontal=align, vertical='center')
+                if fmt:
+                    c.number_format = fmt
+            r += 1
+        if revenue_by_method:
+            for col_idx, (val, fmt, align) in enumerate([
+                ('Total', None, 'left'),
+                (f'=SUM(B5:B{r - 1})', int_format, 'right'),
+                (f'=SUM(C5:C{r - 1})', idr_format, 'right'),
+                (f'=SUM(D5:D{r - 1})', pct_format, 'right'),
+            ], 1):
+                c = ws3.cell(row=r, column=col_idx, value=val)
+                c.font = total_font
+                c.fill = total_fill
+                c.border = total_border
+                c.alignment = Alignment(horizontal=align, vertical='center')
+                if fmt:
+                    c.number_format = fmt
+        ws3.freeze_panes = 'A5'
+        _auto_fit(ws3)
+        ws3.column_dimensions['C'].width = max(ws3.column_dimensions['C'].width, 20)
 
-        for idx, (name, qty, rev) in enumerate(best_products, 1):
-            ws3.cell(row=row, column=1, value=idx).border = thin_border
-            ws3.cell(row=row, column=2, value=name).border = thin_border
-            ws3.cell(row=row, column=3, value=qty).border = thin_border
-            cell_rev = ws3.cell(row=row, column=4, value=rev)
-            cell_rev.border = thin_border
-            cell_rev.number_format = idr_format
-            row += 1
-
-        ws3.column_dimensions['A'].width = 8
-        ws3.column_dimensions['B'].width = 40
-        ws3.column_dimensions['C'].width = 15
-        ws3.column_dimensions['D'].width = 25
-
-        # --- Sheet 4: Omzet Harian ---
-        ws4 = wb.create_sheet('Omzet Harian')
-        ws4['A1'] = 'Rata-rata Omzet per Hari'
+        # --- Sheet 4: Produk Terlaris ---
+        ws4 = wb.create_sheet('Produk Terlaris')
+        ws4['A1'] = 'Produk Terlaris'
         ws4['A1'].font = title_font
-        ws4['A2'] = f'Periode: {format_id_date(start_date)} - {format_id_date(end_date)}'
+        ws4['A2'] = f'Periode: {format_id_date(start_date)} s.d. {format_id_date(end_date)}'
         ws4['A2'].font = subtitle_font
 
-        row = 4
-        headers = ['Tanggal', 'Omzet']
-        for col_idx, h in enumerate(headers, 1):
-            cell = ws4.cell(row=row, column=col_idx, value=h)
-            cell.font = header_font
-            cell.border = thin_border
-        row += 1
+        _style_header_row(ws4, 4,
+                          ['No', 'Produk', 'Kategori', 'Harga Satuan', 'Qty Terjual', 'Omzet', 'Kontribusi %'],
+                          ['center', 'left', 'left', 'right', 'right', 'right', 'right'])
+        r = 5
+        p_total_row = 5 + len(best_products_detail)
+        for idx, item in enumerate(best_products_detail, 1):
+            fill = zebra_odd_fill if idx % 2 == 1 else zebra_even_fill
+            vals = [
+                (idx, int_format, 'center'),
+                (item.product_name, None, 'left'),
+                (item.category_name or '-', None, 'left'),
+                (float(item.avg_price or 0), idr_format, 'right'),
+                (int(item.total_qty or 0), int_format, 'right'),
+                (float(item.total_revenue or 0), idr_format, 'right'),
+                (f'=IF($F${p_total_row}>0,F{r}/$F${p_total_row},0)', pct_format, 'right'),
+            ]
+            for col_idx, (val, fmt, align) in enumerate(vals, 1):
+                c = ws4.cell(row=r, column=col_idx, value=val)
+                c.font = body_font
+                c.fill = fill
+                c.border = cell_border
+                c.alignment = Alignment(horizontal=align, vertical='center')
+                if fmt:
+                    c.number_format = fmt
+            r += 1
+        if best_products_detail:
+            for col_idx, (val, fmt, align) in enumerate([
+                ('', None, 'center'),
+                ('Total', None, 'left'),
+                ('', None, 'left'),
+                ('', None, 'right'),
+                (f'=SUM(E5:E{r - 1})', int_format, 'right'),
+                (f'=SUM(F5:F{r - 1})', idr_format, 'right'),
+                (f'=SUM(G5:G{r - 1})', pct_format, 'right'),
+            ], 1):
+                c = ws4.cell(row=r, column=col_idx, value=val)
+                c.font = total_font
+                c.fill = total_fill
+                c.border = total_border
+                c.alignment = Alignment(horizontal=align, vertical='center')
+                if fmt:
+                    c.number_format = fmt
+            ws4.auto_filter.ref = f'A4:G{r - 1}'
+        else:
+            ws4.auto_filter.ref = 'A4:G4'
+        ws4.freeze_panes = 'A5'
+        _auto_fit(ws4)
+        ws4.column_dimensions['B'].width = max(ws4.column_dimensions['B'].width, 30)
+        ws4.column_dimensions['F'].width = max(ws4.column_dimensions['F'].width, 20)
 
-        for dr in daily_revenue:
-            cell_date = ws4.cell(row=row, column=1, value=dr.order_date)
-            cell_date.border = thin_border
-            cell_date.number_format = 'DD MMMM YYYY'
-            cell_rev = ws4.cell(row=row, column=2, value=dr.daily_total)
-            cell_rev.border = thin_border
-            cell_rev.number_format = idr_format
-            row += 1
-
-        ws4.column_dimensions['A'].width = 25
-        ws4.column_dimensions['B'].width = 25
-
-        # --- Sheet 5: Detail Pesanan ---
-        ws5 = wb.create_sheet('Detail Pesanan')
-        ws5['A1'] = 'Detail Pesanan (Status: Dibayar, Diproses, Selesai)'
+        # --- Sheet 5: Omzet Harian ---
+        ws5 = wb.create_sheet('Omzet Harian')
+        ws5['A1'] = 'Omzet Harian'
         ws5['A1'].font = title_font
-        ws5['A2'] = f'Periode: {format_id_date(start_date)} - {format_id_date(end_date)}'
+        ws5['A2'] = f'Periode: {format_id_date(start_date)} s.d. {format_id_date(end_date)}'
         ws5['A2'].font = subtitle_font
 
-        # Get orders for detail table
-        orders = base_query.order_by(Order.created_at.desc()).all()
-
-        row = 4
-        headers = ['Kode Pesanan', 'Pelanggan', 'Email', 'Tanggal Pesan', 'Metode Bayar', 'Status', 'Total']
-        for col_idx, h in enumerate(headers, 1):
-            cell = ws5.cell(row=row, column=col_idx, value=h)
-            cell.font = header_font
-            cell.border = thin_border
-        row += 1
-
-        for order in orders:
-            ws5.cell(row=row, column=1, value=order.order_code).border = thin_border
-            ws5.cell(row=row, column=2, value=order.user.fullname).border = thin_border
-            ws5.cell(row=row, column=3, value=order.user.email).border = thin_border
-            cell_date = ws5.cell(row=row, column=4, value=order.created_at)
-            cell_date.border = thin_border
-            cell_date.number_format = 'DD/MM/YYYY HH:MM'
-            ws5.cell(row=row, column=5, value=order.payment_method.capitalize()).border = thin_border
-            ws5.cell(row=row, column=6, value=order.status_label).border = thin_border
-            cell_total = ws5.cell(row=row, column=7, value=order.total_price)
-            cell_total.border = thin_border
-            cell_total.number_format = idr_format
-            row += 1
-
-        ws5.column_dimensions['A'].width = 22
-        ws5.column_dimensions['B'].width = 25
-        ws5.column_dimensions['C'].width = 30
-        ws5.column_dimensions['D'].width = 22
-        ws5.column_dimensions['E'].width = 18
-        ws5.column_dimensions['F'].width = 18
-        ws5.column_dimensions['G'].width = 25
+        _style_header_row(ws5, 4, ['Tanggal', 'Jumlah Pesanan', 'Omzet'], ['left', 'right', 'right'])
+        r = 5
+        for idx, dr in enumerate(daily_revenue, 1):
+            fill = zebra_odd_fill if idx % 2 == 1 else zebra_even_fill
+            vals = [
+                (dr.order_date, 'DD MMM YYYY', 'left'),
+                (int(dr.order_count or 0), int_format, 'right'),
+                (float(dr.daily_total or 0), idr_format, 'right'),
+            ]
+            for col_idx, (val, fmt, align) in enumerate(vals, 1):
+                c = ws5.cell(row=r, column=col_idx, value=val)
+                c.font = body_font
+                c.fill = fill
+                c.border = cell_border
+                c.alignment = Alignment(horizontal=align, vertical='center')
+                if fmt:
+                    c.number_format = fmt
+            r += 1
+        if daily_revenue:
+            data_end = r - 1
+            for col_idx, (val, fmt, align) in enumerate([
+                ('Total', None, 'left'),
+                (f'=SUM(B5:B{data_end})', int_format, 'right'),
+                (f'=SUM(C5:C{data_end})', idr_format, 'right'),
+            ], 1):
+                c = ws5.cell(row=r, column=col_idx, value=val)
+                c.font = total_font
+                c.fill = total_fill
+                c.border = total_border
+                c.alignment = Alignment(horizontal=align, vertical='center')
+                if fmt:
+                    c.number_format = fmt
+            r += 1
+            for col_idx, (val, fmt, align) in enumerate([
+                ('Rata-rata / Hari Aktif', None, 'left'),
+                (f'=AVERAGE(B5:B{data_end})', '0.0', 'right'),
+                (f'=AVERAGE(C5:C{data_end})', idr_format, 'right'),
+            ], 1):
+                c = ws5.cell(row=r, column=col_idx, value=val)
+                c.font = bold_font
+                c.fill = zebra_odd_fill
+                c.border = cell_border
+                c.alignment = Alignment(horizontal=align, vertical='center')
+                if fmt:
+                    c.number_format = fmt
+        ws5.freeze_panes = 'A5'
+        _auto_fit(ws5)
+        ws5.column_dimensions['A'].width = max(ws5.column_dimensions['A'].width, 22)
+        ws5.column_dimensions['C'].width = max(ws5.column_dimensions['C'].width, 20)
 
         # Save to bytes
         output = io.BytesIO()
@@ -1454,11 +1644,6 @@ def laporan():
         return response
 
     if export_format == 'pdf':
-        # Render print-friendly HTML for PDF
-        # Get current time in Asia/Jakarta (UTC+7)
-        from datetime import timezone, timedelta
-        jakarta_tz = timezone(timedelta(hours=7))
-        printed_at = datetime.now(jakarta_tz).strftime('%d %B %Y %H:%M')
         return render_template('dashboard/laporan_pdf.html',
             start_date=start_date,
             end_date=end_date,
@@ -1470,7 +1655,8 @@ def laporan():
             best_products=best_products,
             daily_revenue=daily_revenue,
             format_id_date=format_id_date,
-            printed_at=printed_at,
+            format_payment_method=_pay_label,
+            printed_at=printed_at_id,
         )
 
     # Get orders for detail table

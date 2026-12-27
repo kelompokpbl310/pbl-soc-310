@@ -7,14 +7,14 @@
 <!-- Date Range Filter -->
 <div class="mb-4 flex flex-wrap items-center gap-2">
   <form method="GET" class="flex flex-wrap items-center gap-2">
-    <label class="text-xs font-bold text-maroon/60">Dari:</label>
-    <input type="date" name="date_from" value="{{ date_from }}" class="rounded-lg border border-maroon/15 bg-white px-3 py-2 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-gold/40 focus:border-gold" />
-    <label class="text-xs font-bold text-maroon/60">Sampai:</label>
-    <input type="date" name="date_to" value="{{ date_to }}" class="rounded-lg border border-maroon/15 bg-white px-3 py-2 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-gold/40 focus:border-gold" />
+    <label for="laporan-date-from" class="text-xs font-bold text-maroon/60">Dari:</label>
+    <input id="laporan-date-from" type="date" name="date_from" value="{{ date_from }}" onchange="this.form.submit()" class="rounded-lg border border-maroon/15 bg-white px-3 py-2 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-gold/40 focus:border-gold" />
+    <label for="laporan-date-to" class="text-xs font-bold text-maroon/60">Sampai:</label>
+    <input id="laporan-date-to" type="date" name="date_to" value="{{ date_to }}" onchange="this.form.submit()" class="rounded-lg border border-maroon/15 bg-white px-3 py-2 text-xs text-ink focus:outline-none focus:ring-2 focus:ring-gold/40 focus:border-gold" />
     <button type="submit" class="rounded-lg bg-maroon px-4 py-2 text-xs font-bold text-white hover:bg-maroon-dark shadow-sm transition-all duration-150">
       <i class="fa-solid fa-filter mr-1"></i>Filter
     </button>
-    <a href="{{ url_for('admin.laporan', export='excel', date_from=date_from, date_to=date_to) }}" class="rounded-lg border border-maroon/25 bg-white px-4 py-2 text-xs font-bold text-maroon hover:bg-cream transition-colors">
+    <a href="{{ url_for('admin.laporan', export='xlsx', date_from=date_from, date_to=date_to) }}" class="rounded-lg border border-maroon/25 bg-white px-4 py-2 text-xs font-bold text-maroon hover:bg-cream transition-colors">
       <i class="fa-solid fa-file-excel mr-1"></i>Unduh Excel
     </a>
     <a href="{{ url_for('admin.laporan', export='pdf', date_from=date_from, date_to=date_to) }}" target="_blank" class="rounded-lg bg-maroon px-4 py-2 text-xs font-bold text-white hover:bg-maroon-dark shadow-sm transition-all duration-150">
@@ -47,7 +47,7 @@
   </article>
 </section>
 
-<section class="mt-4 grid gap-4 xl:grid-cols-12">
+<section class="mt-4 grid items-start gap-4 xl:grid-cols-12">
   <!-- Omzet per kategori (payment method) -->
   <div class="rounded-xl border border-maroon/15 bg-white p-6 xl:col-span-7 transition-shadow hover:shadow-md">
     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -56,15 +56,16 @@
     </div>
     <div class="mt-5 space-y-4 text-sm">
       {% for method, revenue, count in revenue_by_method %}
+      {% set pct = (revenue / total_revenue * 100)|round(1) if total_revenue > 0 else 0 %}
       <div>
         <div class="flex items-baseline justify-between gap-3">
-          <span class="font-bold text-ink capitalize"><i class="fa-solid {% if method == 'transfer' %}fa-university{% else %}fa-money-bill-wave{% endif %} mr-1"></i>{{ method }}</span>
+          <span class="font-bold text-ink"><i class="fa-solid {% if method in ('transfer', 'bank_transfer') %}fa-university{% elif method == 'qris' %}fa-qrcode{% elif method == 'midtrans' %}fa-credit-card{% else %}fa-money-bill-wave{% endif %} mr-1 text-maroon/70"></i>{{ format_payment_method(method) }}</span>
           <span class="font-opsdisplay font-bold tabular-nums text-maroon-dark">Rp {{ "{:,.0f}".format(revenue).replace(',', '.') }}</span>
         </div>
-        <div class="mt-2 h-3 overflow-hidden rounded-md border border-maroon/15 bg-cream" role="img" aria-label="{{ method }} {{ (revenue/total_revenue*100)|round|int }}%">
-          <div class="h-full rounded-sm transition-all duration-500 ease-out {% if loop.index == 1 %}bg-maroon{% else %}bg-gold{% endif %}" style="width: {{ (revenue/total_revenue*100)|round|int }}%"></div>
+        <div class="mt-2 h-3 overflow-hidden rounded-md border border-maroon/15 bg-cream" role="img" aria-label="{{ format_payment_method(method) }} {{ pct|round|int }}%">
+          <div class="h-full rounded-sm transition-all duration-500 ease-out {% if loop.index == 1 %}bg-maroon{% else %}bg-gold{% endif %}" style="width: {{ pct }}%"></div>
         </div>
-        <p class="mt-1 text-xs font-bold tabular-nums text-maroon/60">{{ (revenue/total_revenue*100)|round|int }}% dari total • {{ count }} pesanan</p>
+        <p class="mt-1 text-xs font-bold tabular-nums text-maroon/60">{{ pct|round(1) }}% dari total • {{ count }} pesanan</p>
       </div>
       {% else %}
       <p class="text-center text-ink/60 py-8">Tidak ada data transaksi untuk periode ini.</p>

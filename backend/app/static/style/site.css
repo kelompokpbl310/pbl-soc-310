@@ -708,9 +708,6 @@
   .min-w-\[10rem\] {
     min-width: 10rem;
   }
-  .min-w-\[180px\] {
-    min-width: 180px;
-  }
   .min-w-\[200px\] {
     min-width: 200px;
   }
@@ -1847,9 +1844,6 @@
       color: color-mix(in oklab, var(--color-white) 95%, transparent);
     }
   }
-  .capitalize {
-    text-transform: capitalize;
-  }
   .normal-case {
     text-transform: none;
   }
@@ -2749,12 +2743,6 @@
     }
     .xl\:grid-cols-12 {
       grid-template-columns: repeat(12, minmax(0, 1fr));
-    }
-    .xl\:flex-row {
-      flex-direction: row;
-    }
-    .xl\:items-center {
-      align-items: center;
     }
     .xl\:gap-0 {
       gap: 0px;
