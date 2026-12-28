@@ -138,6 +138,28 @@ def checkout():
         flash('Keranjang Anda kosong. Silakan tambahkan produk terlebih dahulu.', 'warning')
         return redirect(url_for('main.cart'))
 
+    # Load dynamic store rules from settings
+    from app.settings import get_settings, is_store_open, get_int_setting
+    settings = get_settings()
+    store_open = is_store_open(settings)
+    store_closed_message = settings.get('store_closed_message', '')
+    min_lead_days = get_int_setting('min_lead_days', 2, settings)
+    min_order_amount = get_int_setting('min_order_amount', 0, settings)
+    delivery_info = settings.get('delivery_info', '')
+    checkout_ctx = dict(
+        cart_items=cart_items,
+        cart_subtotal=cart_subtotal,
+        cart_total=cart_total,
+        user=current_user,
+        today=date.today(),
+        timedelta=timedelta,
+        store_open=store_open,
+        store_closed_message=store_closed_message,
+        min_lead_days=min_lead_days,
+        min_order_amount=min_order_amount,
+        delivery_info=delivery_info,
+    )
+
     # Quantity must not exceed stock, including out-of-stock products (stock 0)
     exceeded_products = [
         item['name'] for item in cart_items if item['quantity'] > item['stock']
@@ -151,17 +173,24 @@ def checkout():
         return redirect(url_for('main.cart'))
 
     coupon_catalog, used_coupon_codes = _get_coupon_ui_context(current_user.id)
+    checkout_ctx['coupon_catalog'] = coupon_catalog
+    checkout_ctx['used_coupon_codes'] = used_coupon_codes
 
     if request.method == 'GET':
-        return render_template('checkout.html',
-                               cart_items=cart_items,
-                               cart_subtotal=cart_subtotal,
-                               cart_total=cart_total,
-                               user=current_user,
-                               coupon_catalog=coupon_catalog,
-                               used_coupon_codes=used_coupon_codes,
-                               today=date.today(),
-                               timedelta=timedelta)
+        if not store_open:
+            flash(store_closed_message or 'Toko sedang tutup sementara.', 'warning')
+        return render_template('checkout.html', **checkout_ctx)
+
+    # Block POST orders when store is closed
+    if not store_open:
+        flash(store_closed_message or 'Toko sedang tutup sementara dan belum menerima pesanan baru.', 'error')
+        return render_template('checkout.html', **checkout_ctx), 400
+
+    # Enforce minimum order amount when configured (> 0)
+    if min_order_amount > 0 and cart_total < min_order_amount:
+        formatted_min = 'Rp ' + f'{min_order_amount:,}'.replace(',', '.')
+        flash(f'Minimal nominal pesanan adalah {formatted_min}.', 'error')
+        return render_template('checkout.html', **checkout_ctx), 400
 
     # POST - validate form
     recipient_name = request.form.get('recipient_name', '').strip()
@@ -200,11 +229,12 @@ def checkout():
     else:
         try:
             delivery_date = date.fromisoformat(delivery_date_str)
-            min_date = date.today() + timedelta(days=1)
+            min_date = date.today() + timedelta(days=min_lead_days)
             if delivery_date < min_date:
                 errors['delivery_date'] = (
                     f'Tanggal pengiriman minimal {min_date.day} '
-                    f'{ID_MONTHS[min_date.month - 1]} {min_date.year} (lead time 1 hari).'
+                    f'{ID_MONTHS[min_date.month - 1]} {min_date.year} '
+                    f'(lead time {min_lead_days} hari).'
                 )
         except ValueError:
             errors['delivery_date'] = 'Format tanggal tidak valid.'
@@ -223,17 +253,12 @@ def checkout():
                 errors['discount_code'] = str(exc)
 
     if errors:
-        return render_template('checkout.html',
-                               cart_items=cart_items,
-                               cart_subtotal=cart_subtotal,
-                               cart_total=cart_total,
-                               user=current_user,
-                               coupon_catalog=coupon_catalog,
-                               used_coupon_codes=used_coupon_codes,
-                               errors=errors,
-                               form_data=request.form,
-                               today=date.today(),
-                               timedelta=timedelta), 400
+        return render_template(
+            'checkout.html',
+            errors=errors,
+            form_data=request.form,
+            **checkout_ctx,
+        ), 400
 
     # Create the order in one transaction
     try:
@@ -312,6 +337,7 @@ def checkout():
                 unit_price=product.price,    # Snapshot
                 quantity=item['quantity'],
                 subtotal=product.price * item['quantity'],
+                cut_selections=item.get('cut_selections'),
             ))
             product.stock -= item['quantity']
 

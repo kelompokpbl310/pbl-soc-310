@@ -161,24 +161,102 @@ def create_app():
             'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
             'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
         ]
+        ID_MONTHS_SHORT = [
+            'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+            'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+        ]
+        ID_DAYS_SHORT = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
+        PAYMENT_LABELS = {
+            'bank_transfer': 'Transfer Bank',
+            'transfer': 'Transfer Bank',
+            'qris': 'QRIS',
+            'midtrans': 'Midtrans',
+            'gopay': 'GoPay',
+            'shopeepay': 'ShopeePay',
+            'echannel': 'Mandiri Bill',
+            'cstore': 'Minimarket',
+            'credit_card': 'Kartu Kredit',
+            'cod': 'COD',
+        }
+
+        def _parse_date(d):
+            if isinstance(d, str):
+                for fmt in ('%Y-%m-%d', '%Y-%m-%d %H:%M:%S'):
+                    try:
+                        return datetime.strptime(d, fmt)
+                    except ValueError:
+                        continue
+                return None
+            return d
 
         def rp(n):
             return 'Rp ' + f'{n:,}'.replace(',', '.')
 
         def format_id_date(d):
             """Format date with Indonesian month name. Accepts date, datetime, or ISO string."""
-            if isinstance(d, str):
-                try:
-                    d = datetime.strptime(d, '%Y-%m-%d').date()
-                except ValueError:
-                    return d
-            if hasattr(d, 'day') and hasattr(d, 'month') and hasattr(d, 'year'):
-                return f'{d.day} {ID_MONTHS[d.month - 1]} {d.year}'
+            parsed = _parse_date(d)
+            if parsed is not None and hasattr(parsed, 'day') and hasattr(parsed, 'month') and hasattr(parsed, 'year'):
+                return f'{parsed.day} {ID_MONTHS[parsed.month - 1]} {parsed.year}'
             return str(d)
 
+        def format_id_date_short(d):
+            """Format date as '27 Des 2026'."""
+            parsed = _parse_date(d)
+            if parsed is not None and hasattr(parsed, 'day') and hasattr(parsed, 'month') and hasattr(parsed, 'year'):
+                return f'{parsed.day} {ID_MONTHS_SHORT[parsed.month - 1]} {parsed.year}'
+            return str(d)
+
+        def format_id_day_date(d):
+            """Format date as 'Sen, 28 Des 2026'."""
+            parsed = _parse_date(d)
+            if parsed is not None and hasattr(parsed, 'weekday'):
+                return f'{ID_DAYS_SHORT[parsed.weekday()]}, {parsed.day} {ID_MONTHS_SHORT[parsed.month - 1]} {parsed.year}'
+            return str(d)
+
+        def format_id_datetime(dt):
+            """Format datetime as '27 Des 2026 10:30'."""
+            parsed = _parse_date(dt)
+            if parsed is not None and hasattr(parsed, 'hour') and hasattr(parsed, 'minute'):
+                return f'{parsed.day} {ID_MONTHS_SHORT[parsed.month - 1]} {parsed.year} {parsed.strftime("%H:%M")}'
+            return format_id_date_short(dt)
+
+        def format_payment_method(method):
+            if not method:
+                return '-'
+            key = str(method).strip().lower()
+            return PAYMENT_LABELS.get(key, str(method).replace('_', ' ').title())
+
+        def format_address(address, city):
+            addr = (address or '').strip().rstrip(',')
+            cty = (city or '').strip()
+            if not addr:
+                return cty or '-'
+            if not cty:
+                return addr
+            if cty.lower() in addr.lower():
+                return addr
+            return f'{addr}, {cty}'
+
         from app.auth.forms import LogoutForm
+        from app.settings import get_settings, is_store_open, whatsapp_digits
+        from app.constants import parse_cut_selections
         logout_form = LogoutForm()
-        return dict(rp=rp, format_id_date=format_id_date, pending_count=pending_count, logout_form=logout_form)
+        site_settings = get_settings()
+        return dict(
+            rp=rp,
+            format_id_date=format_id_date,
+            format_id_date_short=format_id_date_short,
+            format_id_day_date=format_id_day_date,
+            format_id_datetime=format_id_datetime,
+            format_payment_method=format_payment_method,
+            format_address=format_address,
+            parse_cut_selections=parse_cut_selections,
+            pending_count=pending_count,
+            logout_form=logout_form,
+            site_settings=site_settings,
+            store_is_open=is_store_open(site_settings),
+            wa_digits=whatsapp_digits(site_settings.get('whatsapp_number', '')),
+        )
 
     # CLI command: flask midtrans-sync
     @app.cli.command('midtrans-sync')

@@ -53,6 +53,47 @@
                   <a href="{{ url_for('main.detail_produk', id=item.product_id) }}" class="hover:underline">{{ item.name }}</a>
                 </h3>
                 <p class="mt-0.5 text-xs text-stone-500">Rp {{ "{:,.0f}".format(item.price).replace(",", ".") }}{% if item.unit %} / {{ item.unit }}{% endif %}</p>
+                {% if item.is_whole_goat %}
+                <details class="mt-2 rounded-lg border border-maroon/15 bg-paper px-3 py-2 text-xs text-ink/80" data-cart-cuts-editor>
+                  <summary class="cursor-pointer text-maroon">Pilihan olahan ({{ item.cut_selections_list|length or 10 }} bagian) — Ubah</summary>
+                  <div class="mt-2.5 grid gap-2 border-t border-maroon/10 pt-2.5 sm:grid-cols-2">
+                    {% for cut in goat_cuts %}
+                    <div>
+                      <label for="cart-cut-{{ item.cart_item_id }}-{{ cut.key }}" class="block text-[11px] text-maroon">{{ cut.label }}</label>
+                      <select
+                        id="cart-cut-{{ item.cart_item_id }}-{{ cut.key }}"
+                        name="cut_{{ cut.key }}"
+                        form="cart-cuts-form-{{ item.cart_item_id }}"
+                        data-recommended="{{ cut.recommended_menu }}"
+                        class="mt-0.5 w-full rounded-md border border-maroon/20 bg-white px-2.5 py-1.5 text-xs text-ink outline-none focus:border-maroon focus:ring-2 focus:ring-gold/30"
+                      >
+                        {% set selected_menu = item.cut_selections_dict.get(cut.key, cut.recommended_menu) %}
+                        {% for menu_opt in cut.allowed_menus %}
+                        <option value="{{ menu_opt }}" {% if selected_menu == menu_opt %}selected{% endif %}>{{ menu_opt }}{% if menu_opt == cut.recommended_menu %} (Rekomendasi){% endif %}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    {% endfor %}
+                  </div>
+                  <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-maroon/10 pt-2.5">
+                    <button
+                      type="button"
+                      data-cart-cuts-auto
+                      class="inline-flex items-center gap-1 rounded-full border border-maroon bg-white px-3 py-1 text-[11px] text-maroon transition hover:bg-cream"
+                    >
+                      <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+                      Rekomendasi Otomatis
+                    </button>
+                    <button
+                      type="submit"
+                      form="cart-cuts-form-{{ item.cart_item_id }}"
+                      class="rounded-full bg-maroon px-4 py-1.5 text-[11px] text-white transition hover:bg-maroon-dark"
+                    >
+                      Simpan Perubahan
+                    </button>
+                  </div>
+                </details>
+                {% endif %}
               </div>
             </div>
 
@@ -80,6 +121,15 @@
           <p class="text-xs text-stone-500">Jumlah tersimpan otomatis.</p>
         </div>
       </form>
+
+      {# Separate non-nested POST forms for whole-goat cut edits #}
+      {% for item in cart_items %}
+        {% if item.is_whole_goat %}
+        <form id="cart-cuts-form-{{ item.cart_item_id }}" method="POST" action="{{ url_for('main.cart_update_cuts', item_id=item.cart_item_id) }}" class="hidden">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        </form>
+        {% endif %}
+      {% endfor %}
 
       <!-- Order Summary (Right) -->
       <aside class="lg:col-span-4">

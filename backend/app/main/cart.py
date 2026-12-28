@@ -19,12 +19,14 @@ def _safe_referrer(fallback):
 @login_required
 def cart():
     """Display cart page with items from database."""
+    from app.constants import GOAT_CUTS
     cart_items, cart_subtotal, cart_total = build_cart_summary(current_user.id)
 
     return render_template('cart.html',
                            cart_items=cart_items,
                            cart_subtotal=cart_subtotal,
-                           cart_total=cart_total)
+                           cart_total=cart_total,
+                           goat_cuts=GOAT_CUTS)
 
 
 @bp.route('/keranjang/tambah', methods=['POST'])
@@ -65,17 +67,40 @@ def cart_add():
         flash(f'Stok tersedia hanya {product.stock}.', 'error')
         return redirect(_safe_referrer(url_for('main.detail_produk', id=product_id)))
 
+    # Validate whole-goat cut selections when applicable
+    cut_selections_json = None
+    if product.is_whole_goat:
+        from app.constants import validate_cut_selections
+        raw_cuts = (request.form.get('cut_selections') or '').strip()
+        if not raw_cuts:
+            msg = 'Silakan pilih olahan bagian kambing terlebih dahulu.'
+            detail_url = url_for('main.detail_produk', id=product_id)
+            if is_ajax:
+                return jsonify({'success': False, 'message': msg, 'redirect': detail_url}), 400
+            flash(msg, 'warning')
+            return redirect(detail_url)
+        cut_selections_json, cut_err = validate_cut_selections(raw_cuts)
+        if cut_err:
+            detail_url = url_for('main.detail_produk', id=product_id)
+            if is_ajax:
+                return jsonify({'success': False, 'message': cut_err, 'redirect': detail_url}), 400
+            flash(cut_err, 'error')
+            return redirect(detail_url)
+
     # Find or create CartItem for current user
     cart_item = CartItem.query.filter_by(user_id=current_user.id, product_id=product_id).first()
 
     if cart_item:
         new_qty = cart_item.quantity + quantity
         cart_item.quantity = min(new_qty, product.stock)
+        if product.is_whole_goat:
+            cart_item.cut_selections = cut_selections_json
     else:
         cart_item = CartItem(
             user_id=current_user.id,
             product_id=product_id,
-            quantity=min(quantity, product.stock)
+            quantity=min(quantity, product.stock),
+            cut_selections=cut_selections_json,
         )
         db.session.add(cart_item)
 
@@ -96,6 +121,32 @@ def cart_add():
         }), 200
 
     flash('Produk ditambahkan ke keranjang.', 'success')
+    return redirect(url_for('main.cart'))
+
+
+@bp.route('/cart/item/<int:item_id>/cuts', methods=['POST'])
+@login_required
+def cart_update_cuts(item_id):
+    """Update cut selections for an existing whole-goat item in the user's cart."""
+    from app.constants import GOAT_CUTS, validate_cut_selections
+
+    cart_item = CartItem.query.filter_by(id=item_id, user_id=current_user.id).first()
+    if not cart_item or not cart_item.product or not cart_item.product.is_whole_goat:
+        flash('Item keranjang tidak ditemukan.', 'error')
+        return redirect(url_for('main.cart'))
+
+    selections = {
+        cut['key']: request.form.get(f'cut_{cut["key"]}', '').strip()
+        for cut in GOAT_CUTS
+    }
+    normalized_json, err = validate_cut_selections(selections)
+    if err:
+        flash(err, 'error')
+        return redirect(url_for('main.cart'))
+
+    cart_item.cut_selections = normalized_json
+    db.session.commit()
+    flash('Pilihan olahan bagian kambing berhasil diperbarui.', 'success')
     return redirect(url_for('main.cart'))
 
 

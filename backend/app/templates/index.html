@@ -6,15 +6,21 @@ dan kambing guling khas rempah pilihan.{% endblock %} {% block content %}
     class="mx-auto w-full max-w-7xl px-6 sm:px-12 lg:px-20 grid items-end gap-8 pt-14 lg:grid-cols-12 lg:pt-20"
   >
     <div class="min-w-0 pb-14 lg:col-span-7 lg:pb-24">
+      {% if not store_is_open %}
+      <div class="allow-bold mb-6 max-w-xl rounded-xl border border-maroon/30 bg-maroon/10 px-4 py-3 text-sm text-maroon" role="status">
+        <p class="font-bold"><i class="fa-solid fa-store-slash mr-2" aria-hidden="true"></i>Toko Sedang Tutup Sementara</p>
+        <p class="mt-1 text-ink/80">{{ site_settings.store_closed_message or 'Mohon maaf, kami belum menerima pesanan baru saat ini.' }}</p>
+      </div>
+      {% endif %}
       <h1 class="text-4xl font-extrabold leading-tight text-maroon lg:text-5xl">
-        Catering Aqiqah<br />Terbaik Di Batam
+        {% for line in site_settings.hero_title.split('\n') %}
+          {% if not loop.first %}<br />{% endif %}{{ line }}
+        {% endfor %}
       </h1>
       <p
         class="mt-6 max-w-xl text-base leading-relaxed text-maroon/90 sm:text-lg"
       >
-        Menyediakan Catering Dan Aqiqah Untuk Berbagai Acara Keluarga, Syukuran,
-        Hingga Bento Box Harian Dengan Pilihan Menu Sate, Gulai, Kebuli, Dan
-        Kambing Guling Khas Rempah Pilihan.
+        {{ site_settings.hero_subtitle }}
       </p>
       <div class="mt-8 flex flex-wrap gap-4">
         <a
@@ -299,6 +305,47 @@ dan kambing guling khas rempah pilihan.{% endblock %} {% block content %}
         Batam.
       </p>
     </div>
+    {% if featured_reviews %}
+      <div class="space-y-6">
+        {% for review in featured_reviews %}
+        <div class="grid items-center gap-8 rounded-2xl border border-gold/30 bg-maroon-dark mendung p-6 sm:p-10 lg:grid-cols-12 lg:gap-12">
+          <div class="lg:col-span-6">
+            <span class="text-xs font-semibold uppercase tracking-wider text-cream/80">
+              {{ review.user.fullname if review.user else 'Pelanggan Catering Batam' }}
+            </span>
+            <h3 class="mt-2 text-2xl font-extrabold leading-snug text-white sm:text-3xl">
+              {{ review.product.name if review.product else 'Ulasan Pelanggan' }}
+            </h3>
+            <p class="mt-4 text-xl" aria-label="Rating {{ review.rating }} bintang">
+              <span class="text-gold" aria-hidden="true">{% for i in range(review.rating) %}★{% endfor %}{% for i in range(5 - review.rating) %}☆{% endfor %}</span>
+            </p>
+            <p class="mt-4 text-sm leading-relaxed text-white/85 sm:text-base">
+              “{{ review.comment or 'Pelayanan memuaskan dan hidangan lezat.' }}”
+            </p>
+          </div>
+          <div class="lg:col-span-6">
+            <div class="aspect-[4/3] overflow-hidden rounded-lg border border-white/10 bg-stone-800 shadow-lg">
+              {% if review.product and review.product.image %}
+              <img
+                src="{{ url_for('static', filename=review.product.image.replace('static/', '')) }}"
+                alt="{{ review.product.name }}"
+                loading="lazy"
+                class="h-full w-full object-cover"
+              />
+              {% else %}
+              <img
+                src="{{ url_for('static', filename='img/assets1.png') }}"
+                alt="Jamuan makan bersama keluarga"
+                loading="lazy"
+                class="h-full w-full object-cover"
+              />
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
       <div class="grid items-center gap-8 rounded-2xl border border-gold/30 bg-maroon-dark mendung p-6 sm:p-10 lg:grid-cols-12 lg:gap-12">
       <div class="lg:col-span-6">
         <span
@@ -333,6 +380,7 @@ dan kambing guling khas rempah pilihan.{% endblock %} {% block content %}
         </div>
       </div>
       </div>
+    {% endif %}
     </div>
   </div>
 </section>
