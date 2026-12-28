@@ -133,6 +133,30 @@
           <textarea id="notes" name="notes" rows="3" placeholder="Contoh: jam pengiriman aqiqah, bumbu tidak terlalu pedas, instruksi khusus kurir."
             class="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-800 placeholder:text-stone-400 focus:border-maroon focus:outline-none focus:ring-2 focus:ring-maroon/30">{{ form_data.notes if form_data else '' }}</textarea>
         </div>
+
+        <div class="relative" id="coupon-picker-wrap">
+          <label for="discount_code" class="mb-1.5 block text-sm font-semibold text-maroon">
+            Kode Diskon (Opsional)
+          </label>
+          <div class="relative">
+            <input id="discount_code" name="discount_code" type="text" autocomplete="off" value="{{ form_data.discount_code if form_data else '' }}"
+              class="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 pr-10 text-sm uppercase tracking-wider text-stone-800 focus:border-maroon focus:outline-none focus:ring-2 focus:ring-maroon/30 {% if errors and errors.discount_code %}border-red-500{% endif %}">
+            <button type="button" id="coupon-clear-btn" hidden aria-label="Hapus kode diskon"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-lg leading-none text-stone-400 hover:text-maroon">
+              &times;
+            </button>
+          </div>
+
+          <div id="coupon-dropdown" hidden
+            class="absolute z-30 mt-1.5 w-full overflow-hidden rounded-xl border border-maroon/20 bg-white shadow-xl">
+            <div id="coupon-dropdown-list" class="divide-y divide-stone-100"></div>
+          </div>
+
+          {% if errors and errors.discount_code %}
+          <p class="mt-1 text-xs text-red-600">{{ errors.discount_code }}</p>
+          {% endif %}
+          <p id="discount-live-msg" class="mt-1 text-xs text-stone-500">Klik kolom ini untuk melihat kartu potongan yang kamu punya.</p>
+        </div>
       </form>
 
       <!-- Right column: Order summary + Payment method (5 cols) -->
@@ -175,23 +199,188 @@
               <span>Subtotal ({{ cart_items|length }} produk)</span>
               <span class="font-semibold">Rp {{ "{:,.0f}".format(cart_subtotal).replace(",", ".") }}</span>
             </p>
+            <p id="summary-discount-row" hidden class="flex justify-between text-emerald-700">
+              <span id="summary-discount-label">Kode Diskon</span>
+              <span id="summary-discount-amount" class="font-semibold">-Rp 0</span>
+            </p>
             <p class="flex justify-between">
               <span>Ongkos Kirim (Area Batam)</span>
               <span class="font-bold uppercase text-emerald-700">Gratis</span>
             </p>
             <p class="flex justify-between border-t border-maroon/15 pt-3 text-base font-bold text-maroon">
               <span>Total Pembayaran</span>
-              <span>Rp {{ "{:,.0f}".format(cart_total).replace(",", ".") }}</span>
+              <span id="summary-total">Rp {{ "{:,.0f}".format(cart_total).replace(",", ".") }}</span>
             </p>
             <button type="submit" form="checkout-form" id="checkout-submit" class="inline-flex items-center justify-center gap-2 rounded-full bg-maroon px-7 py-3 text-sm font-semibold text-white shadow transition hover:bg-maroon-dark mt-5 w-full py-3.5">
-            Konfirmasi Pesanan
-          </button>
+              Konfirmasi Pesanan
+            </button>
           </div>
         </div>
-
-       
       </div>
     </div>
   </div>
 </section>
+
+<script>
+(() => {
+  const input = document.getElementById('discount_code');
+  const clearBtn = document.getElementById('coupon-clear-btn');
+  const wrap = document.getElementById('coupon-picker-wrap');
+  const dropdown = document.getElementById('coupon-dropdown');
+  const listEl = document.getElementById('coupon-dropdown-list');
+  const msgEl = document.getElementById('discount-live-msg');
+  const discRow = document.getElementById('summary-discount-row');
+  const discLabel = document.getElementById('summary-discount-label');
+  const discAmountEl = document.getElementById('summary-discount-amount');
+  const totalEl = document.getElementById('summary-total');
+
+  if (!input || !dropdown || !listEl) return;
+
+  const userKey = 'user_{{ user.id if user else 0 }}';
+  const subtotal = {{ cart_subtotal | int }};
+  const baseTotal = {{ cart_total | int }};
+  const catalog = {{ coupon_catalog | tojson }};
+  const usedCodes = new Set({{ used_coupon_codes | tojson }});
+  const MIN_PAYABLE = 1000;
+
+  function formatRp(num) {
+    return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+  }
+
+  function calcDiscount(spec, amount) {
+    if (amount < spec.min_subtotal) {
+      return { ok: false, reason: `Min. belanja ${formatRp(spec.min_subtotal)}` };
+    }
+    let raw = spec.type === 'percent'
+      ? Math.floor(amount * spec.value / 100)
+      : spec.value;
+    if (spec.max_discount && raw > spec.max_discount) {
+      raw = spec.max_discount;
+    }
+    const maxAllowed = Math.max(0, amount - MIN_PAYABLE);
+    const finalDiscount = Math.min(raw, maxAllowed);
+    return { ok: finalDiscount > 0, discount: finalDiscount, reason: '' };
+  }
+
+  function getOwnedCoupons() {
+    return catalog.filter((spec) => {
+      if (usedCodes.has(spec.code)) return false;
+      try {
+        return localStorage.getItem(spec.storage_prefix + userKey) === '1';
+      } catch {
+        return false;
+      }
+    });
+  }
+
+  function renderDropdown() {
+    const owned = getOwnedCoupons();
+    listEl.innerHTML = '';
+
+    if (owned.length === 0) {
+      listEl.innerHTML = '<div class="px-4 py-3 text-xs text-stone-500">Belum ada kartu potongan yang tersimpan di akun ini.</div>';
+      return;
+    }
+
+    owned.forEach((spec) => {
+      const check = calcDiscount(spec, subtotal);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-cream/80 ' + (check.ok ? '' : 'opacity-60');
+
+      const benefitText = spec.type === 'percent'
+        ? `${spec.value}% (maks ${formatRp(spec.max_discount || 0)})`
+        : `-${formatRp(spec.value)}`;
+
+      btn.innerHTML = `
+        <div>
+          <p class="text-sm font-bold tracking-wider text-maroon">${spec.code}</p>
+          <p class="text-xs text-stone-500">${spec.label} · Min. ${formatRp(spec.min_subtotal)}</p>
+        </div>
+        <span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${check.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-stone-100 text-stone-500'}">
+          ${check.ok ? benefitText : 'Belum memenuhi'}
+        </span>
+      `;
+
+      btn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        input.value = spec.code;
+        dropdown.hidden = true;
+        updateSummary();
+      });
+      listEl.appendChild(btn);
+    });
+  }
+
+  function updateSummary() {
+    const code = input.value.trim().toUpperCase();
+    clearBtn.hidden = !code;
+
+    if (!code) {
+      discRow.hidden = true;
+      totalEl.textContent = formatRp(baseTotal);
+      msgEl.className = 'mt-1 text-xs text-stone-500';
+      msgEl.textContent = 'Klik kolom ini untuk melihat kartu potongan yang kamu punya.';
+      return;
+    }
+
+    const spec = catalog.find((c) => c.code === code);
+    if (!spec) {
+      discRow.hidden = true;
+      totalEl.textContent = formatRp(baseTotal);
+      msgEl.className = 'mt-1 text-xs text-stone-500';
+      msgEl.textContent = 'Kode akan dicek saat pesanan dikonfirmasi.';
+      return;
+    }
+
+    if (usedCodes.has(code)) {
+      discRow.hidden = true;
+      totalEl.textContent = formatRp(baseTotal);
+      msgEl.className = 'mt-1 text-xs text-red-600';
+      msgEl.textContent = 'Kode diskon ini sudah pernah digunakan oleh akun Anda.';
+      return;
+    }
+
+    const res = calcDiscount(spec, subtotal);
+    if (!res.ok) {
+      discRow.hidden = true;
+      totalEl.textContent = formatRp(baseTotal);
+      msgEl.className = 'mt-1 text-xs text-amber-700';
+      msgEl.textContent = `${spec.code}: ${res.reason}.`;
+      return;
+    }
+
+    discRow.hidden = false;
+    discLabel.textContent = `Kode Diskon (${spec.code})`;
+    discAmountEl.textContent = `-${formatRp(res.discount)}`;
+    totalEl.textContent = formatRp(Math.max(MIN_PAYABLE, baseTotal - res.discount));
+    msgEl.className = 'mt-1 text-xs font-semibold text-emerald-700';
+    msgEl.textContent = `Hemat ${formatRp(res.discount)} diterapkan!`;
+  }
+
+  input.addEventListener('focus', () => {
+    renderDropdown();
+    dropdown.hidden = false;
+  });
+
+  input.addEventListener('input', () => {
+    updateSummary();
+  });
+
+  clearBtn.addEventListener('click', () => {
+    input.value = '';
+    updateSummary();
+    input.focus();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!wrap.contains(e.target)) {
+      dropdown.hidden = true;
+    }
+  });
+
+  // Inisialisasi saat halaman dibuka (berguna saat validasi server me-render ulang form)
+  updateSummary();
+})();
+</script>
 {% endblock %}

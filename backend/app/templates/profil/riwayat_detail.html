@@ -104,8 +104,14 @@
                 <div class="mt-4 border-t border-maroon/15 pt-4 space-y-2 text-sm text-ink/80">
                   <p class="flex justify-between">
                     <span>Subtotal ({{ order.items|length }} item)</span>
-                    <span class="font-semibold text-ink">Rp {{ "{:,.0f}".format(order.total_price).replace(",", ".") }}</span>
+                    <span class="font-semibold text-ink">Rp {{ "{:,.0f}".format(order.subtotal_price or order.total_price).replace(",", ".") }}</span>
                   </p>
+                  {% if order.discount_amount and order.discount_amount > 0 %}
+                  <p class="flex justify-between text-emerald-700">
+                    <span>Diskon {% if order.discount_code %}({{ order.discount_code }}){% endif %}</span>
+                    <span class="font-semibold">-Rp {{ "{:,.0f}".format(order.discount_amount).replace(",", ".") }}</span>
+                  </p>
+                  {% endif %}
                   <p class="flex justify-between">
                     <span>Ongkos Kirim (Area Batam)</span>
                     <span class="font-bold uppercase text-maroon">Gratis</span>
@@ -183,6 +189,12 @@
                       </dd>
                     </div>
                     <div class="grid grid-cols-3 gap-2">
+                    {% if order.discount_amount and order.discount_amount > 0 %}
+                    <div class="grid grid-cols-3 gap-2 text-emerald-700">
+                      <dt class="font-semibold">Diskon:</dt>
+                      <dd class="col-span-2 font-semibold">-Rp {{ "{:,.0f}".format(order.discount_amount).replace(",", ".") }}{% if order.discount_code %} ({{ order.discount_code }}){% endif %}</dd>
+                    </div>
+                    {% endif %}
                       <dt class="font-semibold">Total:</dt>
                       <dd class="col-span-2 font-bold text-maroon">Rp {{ "{:,.0f}".format(order.total_price).replace(",", ".") }}</dd>
                     </div>

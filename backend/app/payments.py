@@ -6,7 +6,7 @@ import hmac
 from datetime import datetime, timezone
 
 from app import db
-from app.models import Order, Product
+from app.models import Order, Product, CouponUsage
 from app.security_logging import log_auth_event
 
 
@@ -86,11 +86,12 @@ def sync_midtrans_status(order, source='unknown'):
             reason=f'source={source} order={order.order_code} status=paid'
         )
     elif transaction_status in ('expire', 'cancel', 'deny'):
-        # Cancel and restore stock exactly once
+        # Cancel, restore stock, and release coupon usage so the customer can reuse it
         for item in order.items:
             product = db.session.get(Product, item.product_id)
             if product:
                 product.stock += item.quantity
+        CouponUsage.query.filter_by(order_id=order.id).delete()
         try:
             order.transition_to(Order.STATUS_CANCELLED)
         except ValueError:
