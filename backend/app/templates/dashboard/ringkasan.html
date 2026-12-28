@@ -1,35 +1,32 @@
 {% extends "dashboard/base.html" %}
 {% set active = 'dashboard' %}
 {% block title %}Ringkasan | Dashboard Catering Batam{% endblock %}
-{% block eyebrow %}{{ today_date|default('Hari ini') }} • Dapur Batam Centre{% endblock %}
+{% block eyebrow %}{{ format_id_date_short(today_date) }} • {{ store_name }}{% endblock %}
 {% block heading %}Ringkasan hari ini{% endblock %}
 
 {% block extra_head %}{% endblock %}
 
 {% block content %}
 <!-- Jadwal antar: elemen khas aqiqah, bukan stat generik -->
+{% set upcoming_orders = recent_orders[:4] %}
 <section class="rounded-xl border border-maroon-dark bg-maroon mendung p-6 text-white shadow-sm sm:p-8 transition-shadow hover:shadow-lg">
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h2 class="font-opsdisplay text-lg font-bold">Jadwal masak &amp; antar hari ini</h2>
+      <h2 class="font-opsdisplay text-lg font-bold">Jadwal masak &amp; antar terdekat</h2>
       <p class="mt-1 text-sm text-white/75">
-        {% set today = today_revenue is defined and today_revenue > 0 and recent_orders|length > 0 %}
-        {% set today_orders = [] %}
-        {% for o in recent_orders %}
-          {% if o.delivery_date.strftime('%Y-%m-%d') == today_date %}
-            {% set _ = today_orders.append(o) %}
-          {% endif %}
-        {% endfor %}
-        {{ today_orders|length }} acara hari ini
+        {{ upcoming_orders|length }} jadwal terdekat
       </p>
     </div>
     <a href="{{ url_for('admin.pesanan') }}" class="rounded-md bg-cream px-5 py-2 text-xs font-bold text-maroon hover:bg-white transition-colors">Kelola pesanan</a>
   </div>
   <ol class="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-    {% for order in recent_orders[:4] %}
+    {% for order in upcoming_orders %}
     <li class="rounded-lg border border-white/15 bg-white/10 p-4 transition-all duration-200 hover:border-white/30 hover:bg-white/15">
-      <p class="text-xs font-bold text-gold">{{ order.delivery_date.strftime('%H.%M') }} — {{ order.delivery_date.strftime('%a').upper() }}</p>
+      <p class="text-xs font-bold text-gold">{{ format_id_day_date(order.delivery_date) }}</p>
       <p class="mt-1 text-sm font-bold">{{ order.recipient_name }}</p>
+      {% if order.user and order.user.username %}
+      <p class="truncate text-xs text-white/80">{{ order.user.username }}</p>
+      {% endif %}
       <p class="text-xs text-white/70">
         {% set items_summary = order.items|map(attribute='product_name')|join(', ') %}
         {{ items_summary }} • {{ order.city }}
@@ -37,7 +34,7 @@
     </li>
     {% else %}
     <li class="rounded-lg border border-white/15 bg-white/10 p-4 transition-all duration-200 hover:border-white/30 hover:bg-white/15 col-span-full text-center text-white/70">
-      Tidak ada jadwal untuk hari ini
+      Tidak ada jadwal terdekat
     </li>
     {% endfor %}
   </ol>
@@ -50,7 +47,7 @@
       <span class="block h-0.5 w-6 bg-gold" aria-hidden="true"></span>
       <dt class="mt-2 text-xs font-semibold text-ink/60">Omzet minggu ini</dt>
       <dd class="mt-1 font-opsdisplay text-2xl font-bold tabular-nums text-maroon-dark">Rp {{ "{:,.0f}".format(week_revenue).replace(',', '.') }}</dd>
-      <dd class="mt-1 text-xs font-bold {% if wow_change >= 0 %}text-emerald-600{% else %}text-red-600{% endif %}">
+      <dd class="mt-1 text-xs font-bold {% if wow_change >= 0 %}text-[#2f6f4e]{% else %}text-maroon{% endif %}">
         {% if wow_change >= 0 %}▲{% else %}▼{% endif %} {{ wow_change|abs }}% vs minggu lalu
       </dd>
     </div>
@@ -78,23 +75,59 @@
 </section>
 
 <section class="mt-6 grid gap-6 xl:grid-cols-12">
-  <!-- Grafik CSS-only (placeholder - can be enhanced with real data) -->
+  <!-- Grafik penjualan 7 hari -->
   <div class="rounded-xl border border-maroon/15 bg-paper bg-[#FFFDF4] p-6 shadow-sm xl:col-span-7 transition-shadow hover:shadow-md">
-    <div class="flex items-center justify-between">
+    <div class="flex items-center justify-between gap-2">
       <h2 class="font-opsdisplay font-bold text-maroon-dark">Penjualan 7 hari</h2>
-      <span class="rounded-full bg-cream px-3 py-1 font-opsdisplay text-xs font-bold tabular-nums text-maroon">Rp jt</span>
+      <span class="rounded-full bg-cream px-3 py-1 font-opsdisplay text-xs tabular-nums text-maroon">7 hari terakhir</span>
     </div>
-    <div class="mt-5 flex h-44 items-end gap-2 sm:gap-3" role="img" aria-label="Grafik penjualan mingguan">
-      {% set wr = week_revenue|float %}
-      {% for i in range(7) %}
-        {% set day_revenue = (wr / 7 * (1 + (i * 0.1))|round(2)) if wr > 0 else 0 %}
-      <div class="flex flex-1 flex-col items-center gap-2">
-        <div class="flex w-full flex-1 items-end rounded-md bg-cream/70 p-1">
-          <div class="w-full rounded-sm bg-maroon transition-all duration-500 ease-out" style="height: {{ (day_revenue / (wr/7*1.5)|round(2) * 100)|round if wr > 0 else 0 }}%"></div>
-        </div>
-        <span class="text-[11px] font-bold text-maroon/60">{{ (today_date|default('Sen')).split('-')[2] if false else ['Min','Sen','Sel','Rab','Kam','Jum','Sab'][(i+1)%7] }}</span>
+    <div class="mt-6 flex gap-3" role="img" aria-label="Grafik penjualan 7 hari terakhir">
+      <!-- Y-axis labels -->
+      <div class="flex h-44 w-10 shrink-0 flex-col justify-between text-right text-[10px] leading-none text-ink/50 tabular-nums">
+        <span>{{ chart_y_max_label }}</span>
+        <span>{{ chart_y_mid_label }}</span>
+        <span>0</span>
       </div>
-      {% endfor %}
+      <!-- Chart plot + X-axis -->
+      <div class="min-w-0 flex-1">
+        <div class="relative h-44">
+          <!-- Horizontal gridlines -->
+          <div class="pointer-events-none absolute inset-x-0 top-0 border-t border-ink/10" aria-hidden="true"></div>
+          <div class="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-ink/10" aria-hidden="true"></div>
+          <div class="pointer-events-none absolute inset-x-0 bottom-0 border-b border-ink/15" aria-hidden="true"></div>
+          <!-- Bars -->
+          <div class="relative flex h-full items-stretch gap-1.5 sm:gap-2.5">
+            {% for day in daily_sales %}
+            <div
+              class="group relative flex h-full flex-1 cursor-pointer flex-col items-center justify-end rounded-t-md px-0.5 transition-colors hover:bg-cream/50 focus:outline-none focus:ring-2 focus:ring-gold/40"
+              tabindex="0"
+              data-sales-bar
+              data-date="{{ day.full_date }}"
+              data-value="{{ day.revenue_label }}"
+              data-count="{{ day.count }}"
+              aria-label="{{ day.full_date }}: {{ day.revenue_label }} ({{ day.count }} pesanan)"
+            >
+              {% if day.revenue > 0 %}
+              <span class="mb-1 whitespace-nowrap text-[10px] leading-none text-maroon tabular-nums sm:text-[11px]">{{ day.short_label }}</span>
+              <div class="w-full rounded-t-sm bg-maroon transition-all duration-300 ease-out group-hover:bg-maroon-dark" style="height: {{ day.pct }}%"></div>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        <!-- X-axis day labels -->
+        <div class="mt-2 flex gap-1.5 sm:gap-2.5">
+          {% for day in daily_sales %}
+          <span class="flex-1 text-center text-[11px] text-maroon/70">{{ day.day }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <!-- Custom hover tooltip (matching goat anatomy map) -->
+    <div id="sales-tooltip" role="tooltip" class="pointer-events-none fixed z-[70] rounded-xl border border-gold/30 bg-maroon mendung px-4 py-3 text-left text-white opacity-0 shadow-xl transition-opacity duration-150">
+      <strong id="sales-tip-date" class="block text-xs text-gold"></strong>
+      <span id="sales-tip-value" class="mt-0.5 block text-sm text-white/95 tabular-nums"></span>
+      <span id="sales-tip-count" class="block text-[11px] text-cream/80"></span>
     </div>
   </div>
 
@@ -116,47 +149,53 @@
 </section>
 
 <!-- Pesanan terbaru -->
-<section class="mt-6 overflow-hidden rounded-xl border border-maroon/15 bg-paper bg-[#FFFDF4] shadow-sm transition-shadow hover:shadow-md">
-  <div class="flex items-center justify-between p-6 pb-3">
-    <h2 class="font-opsdisplay font-bold text-maroon-dark">Pesanan terbaru</h2>
-    <a href="{{ url_for('admin.pesanan') }}" class="text-xs font-bold text-maroon underline underline-offset-4 hover:text-maroon-dark">Semua pesanan</a>
+<section class="mt-6">
+  <div class="mb-3 flex items-center justify-between">
+    <h2 class="font-opsdisplay text-lg font-bold text-maroon-dark">Pesanan terbaru</h2>
+    <a href="{{ url_for('admin.pesanan') }}" class="text-xs text-maroon underline underline-offset-4 hover:text-maroon-dark">Semua pesanan</a>
   </div>
-  <div class="mx-6 border-t border-dashed border-maroon/20" aria-hidden="true"></div>
-  <div class="overflow-x-auto">
-    <table class="w-full min-w-[640px] text-left text-sm tabular-nums">
-      <thead><tr class="border-b border-maroon/10 text-xs uppercase tracking-wide text-maroon/60">
-        <th class="px-6 py-3">ID</th><th class="px-3 py-3">Pelanggan / Acara</th><th class="px-3 py-3">Total</th><th class="px-3 py-3">Status</th>
-      </tr></thead>
-      <tbody class="divide-y divide-maroon/10">
-        {% for order in recent_orders %}
-        <tr class="hover:bg-cream/50 transition-colors">
-          <td class="px-6 py-3 font-bold text-maroon">{{ order.order_code }}</td>
-          <td class="px-3 py-3">
-            <p class="font-semibold text-ink">{{ order.recipient_name }}</p>
-            <p class="text-xs text-ink/60">{{ order.delivery_date.strftime('%d %b %Y') }}</p>
-          </td>
-          <td class="px-3 py-3 font-bold">Rp {{ "{:,.0f}".format(order.total_price).replace(',', '.') }}</td>
-          <td class="px-3 py-3">
-            {% set status_colors = {
-              'pending_payment': 'bg-gold/20 text-amber-800',
-              'waiting_verification': 'bg-blue-100 text-blue-700',
-              'paid': 'bg-indigo-100 text-indigo-700',
-              'processing': 'bg-violet-100 text-violet-700',
-              'delivered': 'bg-emerald-100 text-emerald-700',
-              'cancelled': 'bg-stone-200 text-stone-600',
-            } %}
-            <span class="rounded-full px-3 py-1 text-xs font-bold {{ status_colors.get(order.status, 'bg-stone-200 text-stone-600') }}">
-              {{ order.status_label }}
-            </span>
-          </td>
-        </tr>
-        {% else %}
-        <tr class="hover:bg-cream/50 transition-colors">
-          <td class="px-6 py-3 font-bold text-maroon" colspan="4">Belum ada pesanan</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <div class="overflow-hidden rounded-xl border border-maroon/15 bg-white shadow-sm transition-shadow hover:shadow-md">
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[640px] text-left text-sm tabular-nums">
+        <thead class="allow-bold bg-maroon mendung text-white">
+          <tr class="border-b-2 border-gold text-xs font-bold uppercase tracking-wider text-white/95">
+            <th class="whitespace-nowrap px-4 py-3.5">ID</th>
+            <th class="whitespace-nowrap px-3 py-3.5">Pelanggan / Acara</th>
+            <th class="whitespace-nowrap px-3 py-3.5">Total</th>
+            <th class="whitespace-nowrap px-4 py-3.5">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-maroon/10 bg-white">
+          {% for order in recent_orders %}
+          <tr class="hover:bg-cream/30 transition-colors">
+            <td class="whitespace-nowrap px-4 py-3 text-maroon">{{ order.order_code }}</td>
+            <td class="px-3 py-3">
+              <p class="font-semibold text-ink">{{ order.recipient_name }}</p>
+              <p class="whitespace-nowrap text-xs text-ink/60">{{ format_id_date_short(order.delivery_date) }}</p>
+            </td>
+            <td class="whitespace-nowrap px-3 py-3 text-ink">Rp {{ "{:,.0f}".format(order.total_price).replace(',', '.') }}</td>
+            <td class="whitespace-nowrap px-4 py-3">
+              {% set status_colors = {
+                'pending_payment': 'bg-cream/60 text-ink/70 border border-ink/15',
+                'waiting_verification': 'bg-cream text-maroon border border-maroon/25',
+                'paid': 'bg-gold/15 text-amber-800 border border-gold/40',
+                'processing': 'bg-gold/15 text-amber-800 border border-gold/40',
+                'delivered': 'bg-[#2f6f4e]/10 text-[#2f6f4e] border border-[#2f6f4e]/25',
+                'cancelled': 'bg-ink/10 text-ink/70 border border-ink/15',
+              } %}
+              <span class="inline-flex items-center rounded-full px-3 py-1 text-xs {{ status_colors.get(order.status, 'bg-ink/10 text-ink/70 border border-ink/15') }}">
+                {{ order.status_label }}
+              </span>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td class="px-4 py-6 text-center text-ink/60" colspan="4">Belum ada pesanan</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
 </section>
 {% endblock %}

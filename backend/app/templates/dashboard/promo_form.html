@@ -1,5 +1,8 @@
 {% extends "dashboard/base.html" %}
+{% from "dashboard/_image_dropzone.html" import image_dropzone %}
+{% set active = 'promo' %}
 {% block title %}{% if banner %}Edit{% else %}Tambah{% endif %} Banner Promo | Catering Batam{% endblock %}
+{% block eyebrow %}Promo{% endblock %}
 {% block heading %}{% if banner %}Edit Banner Promo{% else %}Tambah Banner Promo{% endif %}{% endblock %}
 {% block content %}
 <div class="max-w-3xl">
@@ -8,24 +11,21 @@
 
     <!-- Gambar -->
     <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-maroon/10">
-      <label class="block text-sm font-semibold text-maroon mb-2">Gambar Banner <span class="text-red">*</span></label>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <input type="file" name="image" accept="image/png,image/jpeg,image/webp" {% if not banner %}required{% endif %} class="block w-full text-sm text-maroon/70 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-maroon/10 file:text-maroon hover:file:bg-maroon/20">
-          <p class="mt-1 text-xs text-stone-500">PNG, JPG, atau WebP. Maksimal 20MB. Akan dikonversi ke WebP.</p>
-        </div>
-        {% if banner and banner.image %}
-        <div>
-          <p class="text-xs text-stone-500 mb-1">Gambar saat ini:</p>
-          <img src="{{ url_for('static', filename=banner.image.replace('static/', '')) }}" alt="{{ banner.alt_text }}" class="h-24 w-auto rounded-lg object-cover border border-maroon/10">
-        </div>
-        {% endif %}
-      </div>
+      <label for="promo-image" class="block text-sm text-maroon mb-2">Gambar Banner <span class="text-maroon">*</span></label>
+      {{ image_dropzone(
+        input_id='promo-image',
+        name='image',
+        accept='image/png,image/jpeg,image/webp',
+        required=(not banner),
+        current_image_url=url_for('static', filename=banner.image.replace('static/', '')) if banner and banner.image else None,
+        current_alt=banner.alt_text if banner else 'Pratinjau banner',
+        helper_text='PNG, JPG, atau WebP. Maksimal 20MB. Akan dikonversi ke WebP.'
+      ) }}
     </div>
 
     <!-- Alt Text -->
     <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-maroon/10">
-      <label for="alt_text" class="block text-sm font-semibold text-maroon mb-2">Teks Alternatif (Alt Text) <span class="text-red">*</span></label>
+      <label for="alt_text" class="block text-sm font-semibold text-maroon mb-2">Teks Alternatif (Alt Text) <span class="text-maroon">*</span></label>
       <input type="text" id="alt_text" name="alt_text" value="{{ banner.alt_text if banner else '' }}" class="w-full px-4 py-2.5 text-sm text-maroon bg-white border border-maroon/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold focus:border-transparent transition" placeholder="Deskripsi gambar untuk aksesibilitas" required>
     </div>
 
@@ -33,7 +33,7 @@
     <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-maroon/10 space-y-4">
       <h3 class="text-lg font-bold text-maroon">Konten Banner</h3>
       <div>
-        <label for="headline" class="block text-sm font-semibold text-maroon mb-1">Judul Utama <span class="text-red">*</span></label>
+        <label for="headline" class="block text-sm font-semibold text-maroon mb-1">Judul Utama <span class="text-maroon">*</span></label>
         <input type="text" id="headline" name="headline" value="{{ banner.headline if banner else '' }}" maxlength="120" class="w-full px-4 py-2.5 text-sm text-maroon bg-white border border-maroon/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold focus:border-transparent transition" placeholder="Contoh: Nasi Kebuli Kambing" required>
       </div>
       <div>
@@ -62,7 +62,7 @@
         </div>
       </div>
       <div>
-        <label for="cta_label" class="block text-sm font-semibold text-maroon mb-1">Teks Tombol CTA <span class="text-red">*</span></label>
+        <label for="cta_label" class="block text-sm font-semibold text-maroon mb-1">Teks Tombol CTA <span class="text-maroon">*</span></label>
         <input type="text" id="cta_label" name="cta_label" value="{{ banner.cta_label if banner else 'Pesan Sekarang' }}" maxlength="40" class="w-full px-4 py-2.5 text-sm text-maroon bg-white border border-maroon/20 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold focus:border-transparent transition" placeholder="Contoh: Lihat Produk, Pesan Sekarang" required>
       </div>
       <div>

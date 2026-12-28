@@ -25,6 +25,20 @@
 
 <section class="py-8">
   <div class="mx-auto w-full max-w-7xl px-6 sm:px-12 lg:px-20">
+    {% if not store_open %}
+    <div class="mb-6 rounded-2xl border border-maroon/40 bg-paper p-5 text-sm text-maroon shadow-sm">
+      <p class="font-bold"><i class="fa-solid fa-store-slash mr-2"></i>Toko Sedang Tutup Sementara</p>
+      <p class="mt-1 text-ink/80">{{ store_closed_message or 'Mohon maaf, kami belum menerima pesanan baru saat ini.' }}</p>
+    </div>
+    {% endif %}
+    {% if delivery_info %}
+    <div class="mb-6 rounded-xl border border-maroon/15 bg-paper px-4 py-3 text-sm text-ink/80">
+      <i class="fa-solid fa-truck mr-2 text-maroon"></i>{{ delivery_info }}
+      {% if min_order_amount and min_order_amount > 0 %}
+      <span class="ml-2 text-maroon">• Minimal pesanan {{ rp(min_order_amount) }}</span>
+      {% endif %}
+    </div>
+    {% endif %}
     <div class="grid items-start gap-8 lg:grid-cols-12">
       <!-- Left column: Delivery details form (7 cols) -->
       <form id="checkout-form" method="POST" class="space-y-4 rounded-3xl bg-cream p-8 shadow-2xl lg:col-span-7">
@@ -94,12 +108,14 @@
             <label for="delivery_date" class="mb-1.5 block text-sm font-semibold text-maroon">
               Tanggal Pengiriman <span class="text-maroon">*</span>
             </label>
-            <input id="delivery_date" name="delivery_date" type="date" value="{{ form_data.delivery_date if form_data else '' }}" min="{{ (today + timedelta(days=1)).isoformat() }}" required
+            <input id="delivery_date" name="delivery_date" type="date" value="{{ form_data.delivery_date if form_data else '' }}" min="{{ (today + timedelta(days=min_lead_days|default(2))).isoformat() }}" required
               class="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm text-stone-800 placeholder:text-stone-400 focus:border-maroon focus:outline-none focus:ring-2 focus:ring-maroon/30 {% if errors and errors.delivery_date %}border-red-500{% endif %}">
             {% if errors and errors.delivery_date %}
             <p class="mt-1 text-xs text-red-600">{{ errors.delivery_date }}</p>
             {% endif %}
-            <p class="mt-1 text-xs text-stone-500">Minimal 1 hari lead time (besok atau setelahnya).</p>
+            <p class="mt-1 text-xs text-stone-500">
+              {% if (min_lead_days|default(2)) > 0 %}Minimal H-{{ min_lead_days|default(2) }} ({{ min_lead_days|default(2) }} hari sebelum acara).{% else %}Tanggal hari ini atau setelahnya.{% endif %}
+            </p>
           </div>
           <div>
             <label for="delivery_time" class="mb-1.5 block text-sm font-semibold text-maroon">
@@ -137,6 +153,16 @@
                 <div>
                   <p class="text-sm font-semibold text-maroon">{{ item.name }}</p>
                   <p class="text-xs text-stone-500">{{ item.quantity }} × Rp {{ "{:,.0f}".format(item.price).replace(",", ".") }}</p>
+                  {% if item.cut_selections_list %}
+                  <details class="mt-1.5 rounded-lg border border-maroon/15 bg-paper px-2.5 py-1 text-xs text-ink/80">
+                    <summary class="cursor-pointer text-maroon">Pilihan olahan ({{ item.cut_selections_list|length }} bagian)</summary>
+                    <ul class="mt-1 space-y-0.5 border-t border-maroon/10 pt-1">
+                      {% for cut_label, menu_name in item.cut_selections_list %}
+                      <li><span class="text-maroon">{{ cut_label }}:</span> {{ menu_name }}</li>
+                      {% endfor %}
+                    </ul>
+                  </details>
+                  {% endif %}
                 </div>
               </div>
               <span class="whitespace-nowrap text-sm font-semibold text-maroon">Rp {{ "{:,.0f}".format(item.subtotal).replace(",", ".") }}</span>

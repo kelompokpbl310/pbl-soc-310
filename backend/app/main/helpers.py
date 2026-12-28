@@ -22,7 +22,20 @@ def build_cart_summary(user_id):
         subtotal = product.price * qty
         cart_subtotal += subtotal
 
+        import json
+        from app.constants import parse_cut_selections, get_default_cut_selections
+        cut_dict = {}
+        if item.cut_selections:
+            try:
+                parsed = json.loads(item.cut_selections)
+                if isinstance(parsed, dict):
+                    cut_dict = parsed
+            except (TypeError, ValueError):
+                cut_dict = {}
+        if product.is_whole_goat and not cut_dict:
+            cut_dict = get_default_cut_selections()
         cart_items.append({
+            'cart_item_id': item.id,
             'product_id': product.id,
             'name': product.name,
             'price': product.price,
@@ -31,6 +44,10 @@ def build_cart_summary(user_id):
             'unit': product.stock > 0 and '1 porsi' or 'Habis',
             'stock': product.stock,
             'image': product.image or 'img/assets1.png',
+            'is_whole_goat': bool(product.is_whole_goat),
+            'cut_selections': item.cut_selections,
+            'cut_selections_dict': cut_dict,
+            'cut_selections_list': parse_cut_selections(item.cut_selections),
         })
 
     cart_total = cart_subtotal  # Shipping is free
