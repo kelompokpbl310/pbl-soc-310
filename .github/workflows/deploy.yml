@@ -50,6 +50,7 @@ jobs:
           git pull origin main
           cd infra
           docker compose up -d --build web web2
+          docker exec nginx-dmz nginx -s reload
           docker image prune -f
 
       - name: Health Check Web Live

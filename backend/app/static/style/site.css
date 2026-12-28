@@ -1165,6 +1165,11 @@
   }
   .bg-\[\#FFFDF4\] {
     background-color: #FFFDF4;
+  .bg-amber-600 {
+    background-color: var(--color-amber-600);
+  }
+  .bg-blue-100 {
+    background-color: var(--color-blue-100);
   }
   .bg-amber-700 {
     background-color: var(--color-amber-700);
@@ -1203,6 +1208,20 @@
     background-color: color-mix(in srgb, #f59e0b 15%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--color-gold) 15%, transparent);
+    }
+  }
+  .bg-gold\/25 {
+    background-color: color-mix(in srgb, #f59e0b 25%, transparent);
+  .bg-gold\/15 {
+    background-color: color-mix(in srgb, #f59e0b 15%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-gold) 15%, transparent);
+    }
+  }
+  .bg-gold\/20 {
+    background-color: color-mix(in srgb, #f59e0b 20%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-gold) 25%, transparent);
     }
   }
   .bg-gold\/25 {
@@ -1276,6 +1295,15 @@
   }
   .bg-paper {
     background-color: var(--color-paper);
+  }
+  .bg-purple-100 {
+    background-color: var(--color-purple-100);
+  }
+  .bg-red-50 {
+    background-color: var(--color-red-50);
+  }
+  .bg-red-100 {
+    background-color: var(--color-red-100);
   }
   .bg-red-600 {
     background-color: var(--color-red-600);
@@ -1830,6 +1858,12 @@
   .text-red-600 {
     color: var(--color-red-600);
   }
+  .text-red-700 {
+    color: var(--color-red-700);
+  }
+  .text-red-800 {
+    color: var(--color-red-800);
+  }
   .text-stone-400 {
     color: var(--color-stone-400);
   }
@@ -1952,10 +1986,6 @@
   }
   .shadow-sm {
     --tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 1px 2px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
-    box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-  }
-  .shadow-xl {
-    --tw-shadow: 0 20px 25px -5px var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 8px 10px -6px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
   .ring-1 {
