@@ -134,7 +134,9 @@ document.addEventListener("DOMContentLoaded", () => {
       badge.setAttribute('data-cart-count', count);
       if (count > 0) {
         badge.classList.remove('hidden');
+        badge.classList.add('flex');
       } else {
+        badge.classList.remove('flex');
         badge.classList.add('hidden');
       }
     });
