@@ -8,11 +8,13 @@ from datetime import date, timedelta
 import midtransclient
 from flask import render_template, url_for, request, redirect, flash, current_app
 from flask_login import login_required, current_user
+from sqlalchemy.exc import IntegrityError
 
 from app import db
+from app.coupons import normalize_coupon_code, calculate_discount
 from app.main import bp
 from app.main.helpers import build_cart_summary
-from app.models import Product, Order, OrderItem, CartItem
+from app.models import Product, Order, OrderItem, CartItem, CouponUsage
 from app.security_logging import log_auth_event
 
 
@@ -20,6 +22,46 @@ ID_MONTHS = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
 ]
+
+# Katalog metadata kupon untuk tampilan dropdown & estimasi real-time di checkout.html
+# Perhitungan final tetap menggunakan app.coupons.calculate_discount di sisi server.
+COUPON_UI_CATALOG = [
+    {
+        'code': 'MBEEK-PBL310',
+        'storage_prefix': 'goat_egg_claimed_',
+        'label': 'Diskon Kambing Produk',
+        'type': 'fixed',
+        'value': 10000,
+        'max_discount': None,
+        'min_subtotal': 50000,
+    },
+    {
+        'code': 'BATAM-HIDDEN',
+        'storage_prefix': 'home_egg_claimed_',
+        'label': 'Diskon Rahasia Beranda',
+        'type': 'fixed',
+        'value': 15000,
+        'max_discount': None,
+        'min_subtotal': 75000,
+    },
+    {
+        'code': 'TEAM-PBL310',
+        'storage_prefix': 'about_egg_claimed_',
+        'label': 'Diskon Tim PBL-310 (10%)',
+        'type': 'percent',
+        'value': 10,
+        'max_discount': 50000,
+        'min_subtotal': 100000,
+    },
+]
+
+
+def _get_coupon_ui_context(user_id):
+    used_codes = [
+        row.code
+        for row in CouponUsage.query.filter_by(user_id=user_id).all()
+    ]
+    return COUPON_UI_CATALOG, used_codes
 
 
 def _get_snap_client():
@@ -37,7 +79,7 @@ def _get_snap_client():
 
 def _build_item_details(order):
     """Build Midtrans item_details from saved OrderItem snapshots."""
-    return [
+    items = [
         {
             'id': str(item.product_id),
             'price': int(item.unit_price),
@@ -46,6 +88,15 @@ def _build_item_details(order):
         }
         for item in order.items
     ]
+    if order.discount_amount and order.discount_amount > 0:
+        label = order.discount_code or 'PROMO'
+        items.append({
+            'id': f'DISC-{label}'[:50],
+            'price': -int(order.discount_amount),
+            'quantity': 1,
+            'name': f'Diskon {label}'[:50],
+        })
+    return items
 
 
 def _request_snap_token(order, phone):
@@ -99,12 +150,16 @@ def checkout():
         )
         return redirect(url_for('main.cart'))
 
+    coupon_catalog, used_coupon_codes = _get_coupon_ui_context(current_user.id)
+
     if request.method == 'GET':
         return render_template('checkout.html',
                                cart_items=cart_items,
                                cart_subtotal=cart_subtotal,
                                cart_total=cart_total,
                                user=current_user,
+                               coupon_catalog=coupon_catalog,
+                               used_coupon_codes=used_coupon_codes,
                                today=date.today(),
                                timedelta=timedelta)
 
@@ -116,6 +171,7 @@ def checkout():
     delivery_date_str = request.form.get('delivery_date', '').strip()
     delivery_time = request.form.get('delivery_time', '').strip()
     notes = request.form.get('notes', '').strip()
+    discount_code = normalize_coupon_code(request.form.get('discount_code'))
     payment_method = 'midtrans'  # Only payment method for new orders
     delivery_date = None
 
@@ -153,12 +209,27 @@ def checkout():
         except ValueError:
             errors['delivery_date'] = 'Format tanggal tidak valid.'
 
+    if discount_code:
+        already_used = CouponUsage.query.filter_by(
+            user_id=current_user.id,
+            code=discount_code,
+        ).first()
+        if already_used:
+            errors['discount_code'] = 'Kode diskon ini sudah pernah digunakan oleh akun Anda.'
+        else:
+            try:
+                calculate_discount(discount_code, cart_subtotal)
+            except ValueError as exc:
+                errors['discount_code'] = str(exc)
+
     if errors:
         return render_template('checkout.html',
                                cart_items=cart_items,
                                cart_subtotal=cart_subtotal,
                                cart_total=cart_total,
                                user=current_user,
+                               coupon_catalog=coupon_catalog,
+                               used_coupon_codes=used_coupon_codes,
                                errors=errors,
                                form_data=request.form,
                                today=date.today(),
@@ -188,11 +259,20 @@ def checkout():
         next_num = int(last_order.order_code.split('-')[-1]) + 1 if last_order else 1
         order_code = f'{prefix}{next_num:04d}'
 
-                # Compute the total on the server from locked product prices
-        order_total = sum(
+        # Compute subtotal and discount on the server from locked product prices
+        order_subtotal = sum(
             product_map[item['product_id']].price * item['quantity']
             for item in cart_items
         )
+        applied_code = None
+        discount_amount = 0
+        order_total = order_subtotal
+
+        if discount_code:
+            spec, discount_amount, order_total = calculate_discount(
+                discount_code, order_subtotal
+            )
+            applied_code = spec.code
 
         order = Order(
             user_id=current_user.id,
@@ -206,11 +286,22 @@ def checkout():
             payment_method=payment_method,
             order_code=order_code,
             status=Order.STATUS_PENDING_PAYMENT,
+            subtotal_price=order_subtotal,
+            discount_code=applied_code,
+            discount_amount=discount_amount,
             total_price=order_total,
             midtrans_order_id=f'{order_code}-{secrets.token_hex(4)}'[:50],
         )
         db.session.add(order)
         db.session.flush()
+
+        if applied_code:
+            db.session.add(CouponUsage(
+                user_id=current_user.id,
+                order_id=order.id,
+                code=applied_code,
+                discount_amount=discount_amount,
+            ))
 
         for item in cart_items:
             product = product_map[item['product_id']]
@@ -227,6 +318,10 @@ def checkout():
         CartItem.query.filter_by(user_id=current_user.id).delete()
         db.session.commit()
 
+    except IntegrityError:
+        db.session.rollback()
+        flash('Kode diskon tersebut sudah pernah digunakan oleh akun Anda.', 'error')
+        return redirect(url_for('main.checkout'))
     except ValueError as e:
         db.session.rollback()
         flash(str(e), 'error')
@@ -252,6 +347,7 @@ def checkout():
         role=current_user.role,
         status='success',
         reason=f'Order {order.order_code} created, total={order.total_price}, '
+               f'discount={order.discount_code or "none"}(-Rp{order.discount_amount}), '
                f'midtrans={order.midtrans_order_id}',
     )
 

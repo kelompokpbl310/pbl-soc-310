@@ -1,0 +1,134 @@
+[data-goat-easter-egg] {
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+[data-goat-easter-egg]:hover {
+  transform: scale(1.04);
+}
+
+.goat-bounce {
+  animation: goat-bounce 0.55s ease;
+}
+
+@keyframes goat-bounce {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-14px) rotate(-5deg); }
+  50% { transform: translateY(-4px) rotate(4deg); }
+  75% { transform: translateY(-10px) rotate(-2deg); }
+}
+
+.goat-egg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(30, 8, 8, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.goat-egg-overlay[hidden] {
+  display: none;
+}
+
+.goat-egg-card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  border-radius: 1.5rem;
+  border: 2px solid #d4af37;
+  background: #f7f1dc;
+  color: #5c1616;
+  padding: 2rem 1.75rem 1.5rem;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  animation: goat-card-pop 0.25s ease-out;
+}
+
+@keyframes goat-card-pop {
+  from { opacity: 0; transform: scale(0.92) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.goat-egg-close {
+  position: absolute;
+  top: 0.85rem;
+  right: 1rem;
+  border: none;
+  background: transparent;
+  color: #7a1c1c;
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.goat-egg-badge {
+  display: inline-block;
+  margin: 0 0 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: #7a1c1c;
+  color: #f7f1dc;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.goat-egg-title {
+  margin: 0;
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: #5c1616;
+}
+
+.goat-egg-text {
+  margin: 0.75rem 0 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #6b2a2a;
+}
+
+.goat-egg-voucher {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.9rem;
+  border: 2px dashed #7a1c1c;
+  background: #fffdf5;
+}
+
+.goat-egg-code {
+  font-family: monospace;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #7a1c1c;
+}
+
+.goat-egg-copy {
+  border: none;
+  border-radius: 999px;
+  background: #7a1c1c;
+  color: #fff;
+  padding: 0.45rem 0.95rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.goat-egg-copy:hover {
+  background: #5c1616;
+}
+
+.goat-egg-note {
+  margin: 1rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #7d4a4a;
+}

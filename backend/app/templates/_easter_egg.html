@@ -1,0 +1,23 @@
+<div
+  id="goat-egg-modal"
+  class="goat-egg-overlay"
+  hidden
+  aria-hidden="true"
+  data-user-key="{% if current_user.is_authenticated %}user_{{ current_user.id }}{% else %}guest{% endif %}"
+>
+  <div class="goat-egg-card" role="dialog" aria-modal="true" aria-labelledby="goat-egg-title">
+    <button type="button" class="goat-egg-close" data-goat-egg-close aria-label="Tutup popup">&times;</button>
+    <p class="goat-egg-badge">Tim PBL-310</p>
+    <h3 id="goat-egg-title" class="goat-egg-title">Mbeeeek! Selamat!</h3>
+    <p class="goat-egg-text">
+      Kamu dapat kartu potongan harga <strong>Rp 10.000</strong>!
+    </p>
+    <div class="goat-egg-voucher" id="goat-egg-voucher">
+      <span class="goat-egg-code">MBEEK-PBL310</span>
+      <button type="button" class="goat-egg-copy" id="goat-egg-copy-btn">Salin Kode</button>
+    </div>
+    <p class="goat-egg-note">
+      Masukkan kode ini di halaman Checkout (min. belanja Rp 50.000, berlaku 1× per akun).
+    </p>
+  </div>
+</div>

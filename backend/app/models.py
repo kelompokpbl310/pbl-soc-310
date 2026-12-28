@@ -121,6 +121,10 @@ class Order(db.Model):
 
     # Totals
     total_price = db.Column(db.Integer, nullable=False)
+    subtotal_price = db.Column(db.Integer, nullable=True)
+    discount_code = db.Column(db.String(40), nullable=True, index=True)
+    discount_amount = db.Column(db.Integer, nullable=False, default=0)
+
 
     # Timestamps
     created_at = db.Column(db.DateTime, server_default=db.func.now())
@@ -306,3 +310,20 @@ class PromoBanner(db.Model):
 
     def __repr__(self):
         return f'<PromoBanner {self.headline}>'
+
+
+class CouponUsage(db.Model):
+    __tablename__ = 'coupon_usages'
+    __table_args__ = (
+        db.UniqueConstraint('user_id', 'code', name='uq_coupon_usage_user_code'),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
+    order_id = db.Column(db.Integer, db.ForeignKey('orders.id'), nullable=False, unique=True)
+    code = db.Column(db.String(40), nullable=False, index=True)
+    discount_amount = db.Column(db.Integer, nullable=False, default=0, server_default='0')
+    used_at = db.Column(db.DateTime, server_default=db.func.now())
+
+    user = db.relationship('User', backref='coupon_usages')
+    order = db.relationship('Order', backref=db.backref('coupon_usage', uselist=False))
