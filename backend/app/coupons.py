@@ -36,6 +36,13 @@ COUPONS = {
         max_discount=50000,
         label='Diskon 10% maks Rp 50.000 (Easter Egg Tim)',
     ),
+    'TORPEDO40K': CouponSpec(
+        code='TORPEDO40K',
+        discount_type='fixed',
+        value=40000,
+        min_subtotal=0,
+        label='Potongan Rp 40.000 (Easter Egg Torpedo)',
+    ),
 }
 
 MIN_PAYABLE_TOTAL = 1000  # Hard floor: harga tidak pernah Rp 0 / minus

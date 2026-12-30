@@ -283,7 +283,7 @@
       <code
         id="kode-voucher-ee"
         class="font-mono text-base font-bold tracking-[0.18em] text-[#5e1d16] sm:text-lg"
-      >TORPEDO40K</code>
+      >...</code>
       <button
         id="copy-voucher-ee"
         type="button"
@@ -310,24 +310,116 @@
     const copyBtn = document.getElementById("copy-voucher-ee");
     const codeEl = document.getElementById("kode-voucher-ee");
     const statusEl = document.getElementById("copy-status-ee");
+    const voucherBox = codeEl?.closest("div");
 
     if (!hotspot || !modal) return;
+    let isClosing = false;
 
-    const openModal = () => {
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
+    const findCartTarget = () => {
+      const candidates = document.querySelectorAll(
+        'a[href*="/cart"], a[href*="/keranjang"], [data-cart-target]'
+      );
+      for (const el of candidates) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) return el;
+      }
+      return null;
+    };
+
+    const flyVoucherToCart = () => {
+      if (!voucherBox) return;
+      const startRect = voucherBox.getBoundingClientRect();
+      if (startRect.width === 0 || startRect.height === 0) return;
+
+      const targetEl = findCartTarget();
+      const targetX = targetEl
+        ? targetEl.getBoundingClientRect().left + targetEl.getBoundingClientRect().width / 2
+        : window.innerWidth - 48;
+      const targetY = targetEl
+        ? targetEl.getBoundingClientRect().top + targetEl.getBoundingClientRect().height / 2
+        : 32;
+
+      const flyer = voucherBox.cloneNode(true);
+      flyer.style.position = "fixed";
+      flyer.style.left = `${startRect.left}px`;
+      flyer.style.top = `${startRect.top}px`;
+      flyer.style.width = `${startRect.width}px`;
+      flyer.style.height = `${startRect.height}px`;
+      flyer.style.margin = "0";
+      flyer.style.zIndex = "99999";
+      flyer.style.pointerEvents = "none";
+      flyer.style.background = "#fdf8e7";
+      flyer.style.boxShadow = "0 14px 30px rgba(0, 0, 0, 0.25)";
+      flyer.style.transformOrigin = "center center";
+      flyer.style.transition = "transform 680ms cubic-bezier(0.22, 1, 0.36, 1), opacity 680ms ease";
+      document.body.appendChild(flyer);
+
+      requestAnimationFrame(() => {
+        const dx = targetX - (startRect.left + startRect.width / 2);
+        const dy = targetY - (startRect.top + startRect.height / 2);
+        flyer.style.transform = `translate(${dx}px, ${dy}px) scale(0.14) rotate(-8deg)`;
+        flyer.style.opacity = "0.2";
+      });
+
+      setTimeout(() => {
+        flyer.remove();
+        targetEl?.animate(
+          [{ transform: "scale(1)" }, { transform: "scale(1.25)" }, { transform: "scale(1)" }],
+          { duration: 320, easing: "ease-out" }
+        );
+      }, 700);
     };
 
     const closeModal = () => {
+      if (modal.classList.contains("hidden") || isClosing) return;
+      isClosing = true;
+      flyVoucherToCart();
       modal.classList.add("hidden");
       modal.classList.remove("flex");
       if (statusEl) statusEl.textContent = "";
+      setTimeout(() => { isClosing = false; }, 720);
     };
 
-    hotspot.addEventListener("click", openModal);
+    hotspot.addEventListener("click", async () => {
+      try {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+        const res = await fetch("/api/easter-egg/claim", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrfToken,
+          },
+          body: JSON.stringify({ egg: "torpedo" }),
+        });
+
+        if (res.status === 401) {
+          window.location.href = "/login";
+          return;
+        }
+        const data = await res.json();
+        if (!data.ok || data.already_claimed) return;
+
+        if (codeEl) codeEl.textContent = data.code;
+        try {
+          localStorage.setItem(
+            "torpedo_egg_claimed_user_{{ current_user.id if current_user.is_authenticated else 0 }}",
+            "1"
+          );
+        } catch {}
+
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      } catch {
+        // abaikan error jaringan sementara
+      }
+    });
+
     closeBtn?.addEventListener("click", closeModal);
     modal.addEventListener("click", (e) => {
       if (e.target === modal) closeModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !modal.classList.contains("hidden")) closeModal();
     });
 
     copyBtn?.addEventListener("click", async () => {

@@ -331,3 +331,16 @@ class CouponUsage(db.Model):
 
     user = db.relationship('User', backref='coupon_usages')
     order = db.relationship('Order', backref=db.backref('coupon_usage', uselist=False))
+
+class CouponClaim(db.Model):
+    __tablename__ = 'coupon_claims'
+    __table_args__ = (
+        db.UniqueConstraint('user_id', 'code', name='uq_coupon_claim_user_code'),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
+    code = db.Column(db.String(40), nullable=False, index=True)
+    claimed_at = db.Column(db.DateTime, server_default=db.func.now())
+
+    user = db.relationship('User', backref='coupon_claims')

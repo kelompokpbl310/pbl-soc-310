@@ -5,16 +5,20 @@ storage:
 endpoints:
   - name: Nginx Reverse Proxy (Health)
     group: DMZ
-    url: "http://nginx:8080/health"
+    url: "https://nginx:8443/health"
     interval: 30s
+    client:
+      insecure: true
     conditions:
       - "[STATUS] == 200"
       - "[BODY].status == healthy"
 
   - name: Web Catering Batam (Public)
     group: DMZ
-    url: "http://nginx:8080/"
+    url: "https://nginx:8443/"
     interval: 30s
+    client:
+      insecure: true
     conditions:
       - "[STATUS] == 200"
 

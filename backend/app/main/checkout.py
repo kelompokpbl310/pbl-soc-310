@@ -6,7 +6,7 @@ import secrets
 from datetime import date, timedelta
 
 import midtransclient
-from flask import render_template, url_for, request, redirect, flash, current_app
+from flask import render_template, url_for, request, redirect, flash, current_app, jsonify
 from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
 
@@ -14,7 +14,7 @@ from app import db
 from app.coupons import normalize_coupon_code, calculate_discount
 from app.main import bp
 from app.main.helpers import build_cart_summary
-from app.models import Product, Order, OrderItem, CartItem, CouponUsage
+from app.models import Product, Order, OrderItem, CartItem, CouponUsage, CouponClaim
 from app.security_logging import log_auth_event
 
 
@@ -53,7 +53,23 @@ COUPON_UI_CATALOG = [
         'max_discount': 50000,
         'min_subtotal': 100000,
     },
+    {
+        'code': 'TORPEDO40K',
+        'storage_prefix': 'torpedo_egg_claimed_',
+        'label': 'Diskon Torpedo Produk',
+        'type': 'fixed',
+        'value': 40000,
+        'max_discount': None,
+        'min_subtotal': 0,
+    },
 ]
+
+EASTER_EGG_MAP = {
+    'goat': 'MBEEK-PBL310',
+    'home': 'BATAM-HIDDEN',
+    'about': 'TEAM-PBL310',
+    'torpedo': 'TORPEDO40K',
+}
 
 
 def _get_coupon_ui_context(user_id):
@@ -62,6 +78,34 @@ def _get_coupon_ui_context(user_id):
         for row in CouponUsage.query.filter_by(user_id=user_id).all()
     ]
     return COUPON_UI_CATALOG, used_codes
+
+
+@bp.route('/api/easter-egg/claim', methods=['POST'])
+@login_required
+def claim_easter_egg():
+    payload = request.get_json(silent=True) or {}
+    egg_key = (payload.get('egg') or '').strip().lower()
+    code = EASTER_EGG_MAP.get(egg_key)
+    if not code:
+        return jsonify({'ok': False, 'error': 'Easter egg tidak ditemukan.'}), 404
+
+    existing = CouponClaim.query.filter_by(user_id=current_user.id, code=code).first()
+    if existing:
+        return jsonify({
+            'ok': True,
+            'already_claimed': True,
+            'code': code,
+        })
+
+    claim = CouponClaim(user_id=current_user.id, code=code)
+    db.session.add(claim)
+    db.session.commit()
+
+    return jsonify({
+        'ok': True,
+        'already_claimed': False,
+        'code': code,
+    })
 
 
 def _get_snap_client():
@@ -240,11 +284,17 @@ def checkout():
             errors['delivery_date'] = 'Format tanggal tidak valid.'
 
     if discount_code:
+        has_claimed = CouponClaim.query.filter_by(
+            user_id=current_user.id,
+            code=discount_code,
+        ).first()
         already_used = CouponUsage.query.filter_by(
             user_id=current_user.id,
             code=discount_code,
         ).first()
-        if already_used:
+        if not has_claimed:
+            errors['discount_code'] = 'Kamu belum mengklaim kupon ini.'
+        elif already_used:
             errors['discount_code'] = 'Kode diskon ini sudah pernah digunakan oleh akun Anda.'
         else:
             try:
