@@ -68,7 +68,6 @@ services:
       - DB_NAME=${MYSQL_DATABASE}
       - UPLOAD_DIR=/app/uploads
       - INSTANCE_NAME=web1
-      - DATABASE_URL=mysql+pymysql://catering_app:P%40ssword123@192.168.20.11:3306/catering_batam
     volumes:
       - uploads_data:/app/uploads
       - static_uploads_data:/app/app/static/uploads
@@ -109,7 +108,6 @@ services:
       - DB_NAME=${MYSQL_DATABASE}
       - UPLOAD_DIR=/app/uploads
       - INSTANCE_NAME=web2
-      - DATABASE_URL=mysql+pymysql://catering_app:P%40ssword123@192.168.20.11:3306/catering_batam
     volumes:
       - uploads_data:/app/uploads
       - static_uploads_data:/app/app/static/uploads
