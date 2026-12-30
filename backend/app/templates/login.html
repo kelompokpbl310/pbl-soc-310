@@ -54,6 +54,14 @@ catering aqiqah dengan lebih cepat.{% endblock %} {% block content %}
               {% for error in form.password.errors %}
               <p class="text-sm text-red-600">{{ error }}</p>
               {% endfor %}
+              <div class="mt-1.5 text-right">
+                <a
+                  href="{{ url_for('auth.forgot_password') }}"
+                  class="text-xs font-medium text-white/75 underline underline-offset-4 transition hover:text-cream"
+                >
+                  Lupa password?
+                </a>
+              </div>
             </div>
             <button
               type="submit"

@@ -7,12 +7,18 @@ from app import db
 from app.models import User, EmailOTP
 from app.security_logging import log_auth_event
 from app.security_utils import is_safe_url
-from app.auth.forms import LoginForm, RegistrationForm, OTPVerificationForm, ResendOTPForm, LogoutForm
+from app.auth.forms import (
+    LoginForm, RegistrationForm, OTPVerificationForm, ResendOTPForm, LogoutForm,
+    ForgotPasswordForm, ResetPasswordForm,
+)
 from app.auth.helpers import (
     generate_otp_code, hash_otp_code, check_otp_code,
     create_otp, send_otp_email, get_pending_otp,
     count_recent_sends, mask_email,
     OTP_MAX_ATTEMPTS, RESEND_COOLDOWN_SECONDS, RESEND_MAX_PER_HOUR,
+    get_app_base_url, generate_password_reset_token,
+    verify_password_reset_token, record_password_reset_request,
+    send_password_reset_email,
 )
 from datetime import datetime, timedelta, timezone
 
@@ -341,6 +347,145 @@ def resend_otp():
             flash(err or 'Gagal mengirim email.', 'error')
 
     return redirect(url_for('auth.verify'))
+
+
+def _apply_reset_headers(response):
+    """Prevent leaking signed reset tokens via Referer or browser cache."""
+    response.headers['Referrer-Policy'] = 'no-referrer'
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@bp.route('/lupa-password', methods=['GET', 'POST'])
+def forgot_password():
+    if current_user.is_authenticated:
+        return redirect(url_for('main.index'))
+
+    form = ForgotPasswordForm()
+
+    if form.validate_on_submit():
+        email = form.email.data.strip()
+        user = User.query.filter(
+            db.func.lower(User.email) == email.lower()
+        ).first()
+
+        if user and user.is_active:
+            rate_limited = count_recent_sends(
+                user.id, purpose='password_reset', hours=1
+            ) >= RESEND_MAX_PER_HOUR
+
+            cooldown = False
+            last_req = EmailOTP.query.filter_by(
+                user_id=user.id, purpose='password_reset'
+            ).order_by(EmailOTP.created_at.desc()).first()
+            if last_req and last_req.created_at:
+                created = last_req.created_at
+                if created.tzinfo is None:
+                    created = created.replace(tzinfo=timezone.utc)
+                elapsed = (datetime.now(timezone.utc) - created).total_seconds()
+                cooldown = elapsed < RESEND_COOLDOWN_SECONDS
+
+            if rate_limited or cooldown:
+                log_auth_event(
+                    event='password_reset_requested',
+                    user_id=user.id,
+                    username=user.username,
+                    role=user.role,
+                    status='ignored',
+                    reason='rate_limited'
+                )
+            else:
+                record_password_reset_request(user.id)
+                token = generate_password_reset_token(user)
+                reset_url = f'{get_app_base_url()}/auth/reset-password/{token}'
+                success, err = send_password_reset_email(user.email, reset_url)
+                if success:
+                    log_auth_event(
+                        event='password_reset_requested',
+                        user_id=user.id,
+                        username=user.username,
+                        role=user.role,
+                        status='success',
+                        reason='link_sent'
+                    )
+                else:
+                    log_auth_event(
+                        event='password_reset_requested',
+                        user_id=user.id,
+                        username=user.username,
+                        role=user.role,
+                        status='failure',
+                        reason='email_send_failed'
+                    )
+                    current_app.logger.error(
+                        'Failed to send password reset email: %s', err
+                    )
+        else:
+            log_auth_event(
+                event='password_reset_requested',
+                status='ignored',
+                reason='account_not_found'
+            )
+
+        # Always show the same response regardless of whether the email exists.
+        flash(
+            'Jika email tersebut terdaftar, kami telah mengirim tautan '
+            'untuk mengatur ulang password. Silakan periksa email Anda.',
+            'success'
+        )
+        return redirect(url_for('auth.forgot_password'))
+
+    return render_template('forgot_password.html', form=form)
+
+
+@bp.route('/reset-password/<token>', methods=['GET', 'POST'])
+def reset_password(token):
+    if current_user.is_authenticated:
+        return _apply_reset_headers(redirect(url_for('main.index')))
+
+    user, reason = verify_password_reset_token(token)
+    if not user:
+        log_auth_event(
+            event='password_reset_failed',
+            status='failure',
+            reason=reason or 'token_invalid',
+        )
+        if reason == 'token_expired':
+            flash(
+                'Tautan reset password sudah kedaluwarsa. Silakan minta tautan baru.',
+                'error',
+            )
+        else:
+            flash(
+                'Tautan reset password tidak valid atau sudah digunakan. '
+                'Silakan minta tautan baru.',
+                'error',
+            )
+        return _apply_reset_headers(redirect(url_for('auth.forgot_password')))
+
+    form = ResetPasswordForm()
+
+    if form.validate_on_submit():
+        user.set_password(form.password.data)
+        db.session.commit()
+
+        log_auth_event(
+            event='password_reset_completed',
+            user_id=user.id,
+            username=user.username,
+            role=user.role,
+            status='success',
+        )
+        flash(
+            'Password berhasil diubah. Silakan login dengan password baru.',
+            'success',
+        )
+        return _apply_reset_headers(redirect(url_for('auth.login')))
+
+    resp = current_app.make_response(
+        render_template('reset_password.html', form=form, token=token)
+    )
+    return _apply_reset_headers(resp)
 
 
 @bp.route('/logout', methods=['POST'])
