@@ -6,6 +6,7 @@ Wazuh SIEM integration.
 """
 
 import os
+import re
 import json
 import logging
 from logging.handlers import RotatingFileHandler
@@ -63,6 +64,14 @@ class JSONAuditFormatter(logging.Formatter):
                 audit_event["srcip"] = get_client_ip()
             if audit_event["user_agent"] is None:
                 audit_event["user_agent"] = request.headers.get('User-Agent', '')
+
+        # Redact signed password-reset tokens from audit log paths
+        if isinstance(audit_event["request_path"], str):
+            audit_event["request_path"] = re.sub(
+                r'(/auth/reset-password/)[^/?#\s]+',
+                r'\1[redacted]',
+                audit_event["request_path"],
+            )
         
         # Remove None values for cleaner output (optional)
         # We keep them as null for schema consistency

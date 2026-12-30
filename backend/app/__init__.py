@@ -33,9 +33,14 @@ def _configure_logging(app):
         """Formatter that adds request context if available."""
         def format(self, record):
             # Add request context if available
+            import re
             from flask import has_request_context, request
             if has_request_context():
-                record.url = request.url
+                record.url = re.sub(
+                    r'(/auth/reset-password/)[^/?#\s]+',
+                    r'\1[redacted]',
+                    request.url,
+                )
                 record.method = request.method
                 record.remote_addr = request.remote_addr
                 record.user_agent = request.headers.get('User-Agent', '')
