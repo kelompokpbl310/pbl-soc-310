@@ -55,4 +55,4 @@ jobs:
 
       - name: Health Check Web Live
         run: |
-          curl -sf http://localhost:8080/health || exit 1
+          curl -skf https://localhost:443/health || exit 1
